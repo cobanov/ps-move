@@ -2,7 +2,7 @@ import React,{useEffect,useRef} from 'react'
 import {createRoot} from 'react-dom/client'
 import {useReducedMotion} from './kit/reduced-motion'
 import * as T from '../../ui/three.module.js'
-import {createWand} from '../../ui/wand.js'
+import {createWand} from '../../ui/zcm1.js'
 
 function Pair(){
  const host=useRef(null),still=useReducedMotion()
@@ -17,31 +17,27 @@ function Pair(){
   const canvas=renderer.domElement
   el.append(canvas)
   const hands=[0,1].map(i=>{
-   const local=new T.Group()
-   scene.add(local)
-   const {wand,globe}=createWand(local)
-   globe.color.set(i?0xff5087:0x21e8ce)
-   globe.emissive.set(i?0xe3266a:0x00c6aa)
-   globe.emissiveIntensity=.38
+   const {wand,setColor}=createWand(scene)
+   setColor(i?0xff377c:0x09f3d8)
    const side=i?1:-1
    wand.position.set(side*1.46,i?-.25:.26,i?-.48:.4)
    return wand
   })
-  const rim=new T.DirectionalLight(0xffffff,1.8)
-  rim.position.set(-2,-2,-3);scene.add(rim)
-  let target=0,yaw=0,down=null,start=0,frame=0,dirty=true,seen=true
+  let target=0,yaw=0,pitch=.16,tilt=.16,drag=null,frame=0,dirty=true,seen=true
+  const limit=x=>Math.max(-Math.PI/2,Math.min(Math.PI/2,x))
   const draw=()=>{
    frame=0
    if(!seen||document.hidden)return
    const angle=still?0:performance.now()*.00082
    yaw+=(target-yaw)*(still?1:.18)
+   pitch+=(tilt-pitch)*(still?1:.18)
    hands.forEach((wand,i)=>{
     const side=i?1:-1
-    wand.rotation.set(.16+Math.sin(angle)*.045,yaw-side*.24+Math.sin(angle)*.16,-.47+side*.08,'ZXY')
+    wand.rotation.set(pitch+Math.sin(angle)*.045,yaw-side*.34+Math.sin(angle)*.16,-.47+side*.08,'ZXY')
    })
    renderer.render(scene,camera)
    if(dirty){el.closest('figure').classList.add('loaded');dirty=false}
-   if(!still || Math.abs(target-yaw)>.001)frame=requestAnimationFrame(draw)
+   if(!still || Math.abs(target-yaw)+Math.abs(tilt-pitch)>.001)frame=requestAnimationFrame(draw)
   }
   function kick(){if(!frame)frame=requestAnimationFrame(draw)}
   const resize=new ResizeObserver(()=>{
@@ -51,16 +47,32 @@ function Pair(){
    renderer.setSize(w,h);kick()
   });resize.observe(el)
   const visible=new IntersectionObserver(([entry])=>{seen=entry.isIntersecting;kick()});visible.observe(el)
-  canvas.onpointerdown=e=>{down=e.clientX;start=target;canvas.setPointerCapture(e.pointerId)}
-  canvas.onlostpointercapture=()=>{down=null}
-  canvas.onpointermove=e=>{if(down!==null){target=start+(e.clientX-down)*.018;kick()}}
-  el.onkeydown=e=>{if(['ArrowLeft','ArrowRight','Home'].includes(e.key)){
-    e.preventDefault();target=e.key==='Home'?0:target+(e.key==='ArrowLeft'?-1:1)*.42;kick()
-  }}
+  canvas.onpointerdown=e=>{
+    if(!e.isPrimary)return
+    drag={x:e.clientX,y:e.clientY,yaw:target,tilt}
+    canvas.setPointerCapture(e.pointerId)
+  }
+  canvas.onlostpointercapture=()=>{drag=null}
+  canvas.onpointermove=e=>{
+    if(!drag||!canvas.hasPointerCapture(e.pointerId))return
+    target=drag.yaw+(e.clientX-drag.x)*.018
+    tilt=limit(drag.tilt+(e.clientY-drag.y)*.012)
+    kick()
+  }
+  el.onkeydown=e=>{
+    switch(e.key){
+      case 'Home':target=0;tilt=.16;break
+      case 'ArrowLeft':target-=.42;break
+      case 'ArrowRight':target+=.42;break
+      case 'ArrowUp':tilt=limit(tilt-.32);break
+      case 'ArrowDown':tilt=limit(tilt+.32);break
+      default:return
+    }
+    e.preventDefault();kick()
+  }
   document.addEventListener('visibilitychange',kick)
   return ()=>{cancelAnimationFrame(frame);document.removeEventListener('visibilitychange',kick);resize.disconnect();visible.disconnect();canvas.remove();scene.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose()});renderer.dispose()}
  },[still])
  return <div className="viewer" ref={host} tabIndex="0" role="group" aria-label="Turn the two Move controllers with a drag or the arrow keys. Home resets the view."/>
 }
 createRoot(document.getElementById('pair')).render(<Pair/>)
-

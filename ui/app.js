@@ -1,4 +1,4 @@
-import {model} from './wand.js?v=8';
+import {model} from './wand.js?v=9';
 import {makeCamera,updatePosition} from './eye.js?v=11';
 const $=id=>document.getElementById(id);
 const rig=$('rig');
