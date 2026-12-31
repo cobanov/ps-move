@@ -1,0 +1,6 @@
+# Move Studio
+> An independent Windows toolkit for PS3 Move controllers. Read two controllers over Bluetooth and add a PlayStation Eye for estimated 3D position.
+
+- [Source and setup](https://github.com/cobanov/ps-move)
+- [Air Paint](https://github.com/cobanov/ps-move/tree/main/painting)
+- [OSC reference](https://github.com/cobanov/ps-move/blob/main/docs/OSC.md)

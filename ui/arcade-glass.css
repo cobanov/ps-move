@@ -1,0 +1,53 @@
+/* Keep the scene colours behind a quiet, high-contrast interface. */
+:root{font-family:"Segoe UI Variable Text","Segoe UI",sans-serif;background:#101113}
+body,body[data-game=bow],body[data-game=slice]{--accent:#f4f4f3;--shade:#141517}
+header{z-index:1}
+header>a,header>button,nav,footer{border:0;background:none;box-shadow:none;backdrop-filter:none}
+header a,header>button,nav button,select,.controls button,#start,.anchor .action,#mirror,#mirror .peek,#mirror .eyeOn,#prompt,#status,kbd{border-radius:4px}
+header a,header>button,nav button,.controls button,select,#start{font-weight:450;transition:background-color .15s,color .15s}
+header a,header>button{color:#f1f1f0}
+nav{gap:clamp(6px,1.6vw,32px);padding:0}
+nav button,nav button[aria-pressed=true],nav button[aria-pressed=true]:hover{
+ background:none;border:none;position:relative;color:#c2c2c2;
+ font-size:14px;letter-spacing:.015em
+}
+nav button[aria-pressed=true],nav button:hover:enabled{color:white;background:none}
+nav button[aria-pressed=true]:after{content:"";position:absolute;bottom:-6px;width:62%;height:2px;background:currentColor}
+.intro,#hud,#prepare{ text-shadow:none }
+.shade{background:linear-gradient(#090909cc,transparent 24%,transparent 67%,#070707ed),linear-gradient(90deg,#090909ba,transparent 68%)}
+.playing .shade{background:linear-gradient(#080808b8,transparent 28%,transparent 72%,#080808ee)}
+.preparing .shade{background:#0d0d0db8}
+h1,.brief h2{font-family:"Segoe UI Variable Display","Segoe UI Light","Segoe UI",sans-serif;font-weight:350;letter-spacing:-.028em}
+.eyebrow,.stats,small,.anchor strong{font-weight:500;letter-spacing:.14em}
+.eyebrow i{height:1px}
+.intro p,.tip,#hint{font-weight:400;color:#eee}
+.anchor .action,.controls button,select,#mirror .eyeOn{background:#1c1d1edf;border:1px solid #ffffff45;color:white}
+#start{font-weight:550;letter-spacing:0;border:1px solid transparent;background:#f0f0ef;color:#151516;max-height:50px;box-shadow:none}
+#start kbd{border-color:#14141444}
+#start:hover:not(:disabled){filter:none;background:white;transform:none}
+.controls button:hover:enabled,select:hover,header>a:hover,header>button:hover,#mirror .peek:hover,#mirror .eyeOn:hover{
+ background:#343536;color:white;border-color:#eee
+}
+.dial{background:#121314b0;box-shadow:none}
+.dial i:before{box-shadow:none;border:3px solid currentColor}
+.anchor.fixed .dial{background:color-mix(in srgb,var(--tone) 12%,#141415)}
+.fixed .action{background:#171819;color:var(--tone);border-color:var(--tone)}
+footer{border-top:1px solid #ffffff36;border-radius:0}
+.hand strong,#hud b{font-weight:450}
+.hand.live i{box-shadow:none}
+.hand i:after{background:#ebebeb}
+.keys,.hand span{color:#d1d1d1}
+#prompt,#status{border-color:#ffffff24;background:#101112d4}
+#mirror{box-shadow:none;background:#171819;border-color:#ffffff45}
+#mirror .peek{background:#131415da}
+select option{background:#1d1e20;color:#fff}
+@media(min-width:800px) and (min-height:700px){
+ nav button{flex-direction:column;gap:5px;font-size:13px;min-width:96px}
+ nav svg{width:26px;height:26px}
+ nav button[aria-pressed=true]:after{bottom:-10px}
+}
+@media(max-width:680px){
+ nav{gap:0}
+ nav button,nav button[aria-pressed=true],nav button[aria-pressed=true]:hover{font-size:12px;min-width:0;padding:0 8px}
+ .shade{background:linear-gradient(#090909cd,transparent 25%,#0c0d0e7a 46%,#090909ef 90%)}
+}

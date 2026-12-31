@@ -1,0 +1,56 @@
+/* A neutral instrument surface. Colour marks the controller and the measured channels. */
+:root{
+ --page:#101112;--text:#f2f2f1;--muted:#b4b6b8;--faint:#999c9f;--line:#ffffff19;
+ --green:#99d1b5;--surface:#191a1c;--border:#343639;--control:#242528;
+ font-family:"Segoe UI Variable Text","Segoe UI",sans-serif
+}
+body{background:var(--page)}
+header{background:var(--page);border-color:var(--line)}
+.brand{font-weight:400;letter-spacing:-.02em}
+.brand svg,.eyeHeading .icon,.motion-head .icon{color:var(--text)}
+.left{--accent:#8dd5cc;--rgb:141,213,204}
+.right{--accent:#e5a8c0;--rgb:229,168,192}
+#rig.optical .controller,#rig.optical .motion,#eyePanel{
+ background:var(--surface);border-radius:5px;border:1px solid var(--border)
+}
+.title h1,.eyeHeading h2,.motion-head h2{font-weight:500;letter-spacing:-.01em}
+.title .hand{border:1px solid rgba(var(--rgb),.24);border-radius:3px;background:rgba(var(--rgb),.09);color:var(--accent)}
+.scope{border-color:#ffffff10;background:none;box-shadow:none}
+.scope:before{border-color:#ffffff0d;border-style:solid}
+.scope:after{display:none}
+.plot,.optical .plot,.cameraWell,.picker,.key,.colors button,#idleDelay,.reference select,.reference label{border-radius:3px}
+.plot,.optical .plot{
+ background-color:#111214;border-color:#ffffff0d;
+ background-image:linear-gradient(#ffffff09 1px,transparent 1px),linear-gradient(90deg,#ffffff09 1px,transparent 1px)
+}
+.cameraWell,#eyePanel.offline #videoNote{background:#101113;color:var(--muted)}
+#idleDelay,.reference label,.reference select,.key{color:#dbdcdd;background:#151618;border-color:#343638}
+#exposure{accent-color:#d5d6d7}
+button,#arcade,#eyeToggle[aria-pressed=true]{
+ border-radius:4px;background:var(--control);border:1px solid #414245;color:#efefef;
+ font-weight:450;transition:background-color .12s,border-color .12s
+}
+#arcade{background:#e7e7e6;border-color:transparent;color:#191a1b;font-weight:550}
+#arcade:hover{background:white;color:#111}
+#eyeToggle[aria-pressed=true]{background:#2d3030;border-color:#555859}
+#eyeToggle[aria-pressed=true] .icon,#eyeRate,.found .posState,#server.online{color:var(--green)}
+.key.on,.pulse.on{color:#121314;background:var(--accent);border-color:transparent}
+button:hover:enabled,.picker:hover,#eyeToggle[aria-pressed=true]:hover{background:#323437;color:white;border-color:#67696c}
+#eyeClose,#resetScale{border-color:transparent;background:transparent}
+#eyeNote:not(.error),.active .rate{color:#d4d6d7}
+#osc,.mirror,.preview,.motion-status,.shortcut,footer{color:var(--muted)}
+select option{color:white;background:#1b1c1e}
+
+.reset-actions{display:flex;align-items:stretch}
+.reset-actions .center{border-radius:4px 0 0 4px}
+.reset-actions .full-pose{border-radius:0 4px 4px 0;margin-left:-1px;min-height:30px;padding-inline:9px;font-size:12px}
+.reset-actions button:is(:hover,:focus-visible){position:relative}
+.optical .motion{container-type:inline-size}
+@container (max-width:267px){
+ .optical .reset-actions .icon{display:none}
+ .optical .reset-actions button{padding-inline:5px;font-size:11px}
+}
+@container (max-width:211px){
+ .optical .reset-actions button{padding-inline:4px}
+ .optical .quat{font-size:10px;column-gap:4px}
+}
