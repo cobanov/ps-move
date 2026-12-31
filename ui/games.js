@@ -9,9 +9,9 @@ const browser=!!$('connectMove');
 const mirror=browser?()=>{}:makeMirror(()=>send('eye',true));
 const prep=new Preparation();
 const titles={
- fish:['01   /   BALIKÃ‡ILIK','Ay GÃ¶lÃ¼','Koi balÄ±ÄŸÄ±nÄ± takip et. YakÄ±nÄ±na niÅŸan alÄ±p tetiÄŸe bas. ÅžamandÄ±ra sÄ±Ã§rayÄ±nca kolu yukarÄ± kaldÄ±r.'],
- bow:['02   /   OKÃ‡ULUK','KÄ±zÄ±l Vadi','TetiÄŸi sÄ±karak yayÄ± ger. GÃ¼Ã§ halkasÄ± dolunca hedefin merkezine niÅŸan al ve bÄ±rak.'],
- slice:['03   /   IÅžIN KILICI','Neon Hat','Halka belirdiÄŸinde kÃ¼pÃ¼ okun yÃ¶nÃ¼nde kes. Ä°ki kÄ±lÄ±Ã§la oynarken kÃ¼ple aynÄ± renkteki kÄ±lÄ±cÄ± kullan.']
+ fish:['01   /   BALIKÇILIK','Ay Gölü','Koi balığını takip et. Yakınına nişan alıp tetiğe bas. Şamandıra sıçrayınca kolu yukarı kaldır.'],
+ bow:['02   /   OKÇULUK','Kızıl Vadi','Tetiği sıkarak yayı ger. Güç halkası dolunca hedefin merkezine nişan al ve bırak.'],
+ slice:['03   /   IŞIN KILICI','Neon Hat','Halka belirdiğinde küpü okun yönünde kes. İki kılıçla oynarken küple aynı renkteki kılıcı kullan.']
 };
 const modes=Object.keys(titles),hands=[new Hand(0),new Hand(1)];
 let mode='fish',phase='ready',slot=0,source='imu',flipped=false,saber=null,selected=false,socket,latest;
@@ -56,14 +56,14 @@ function panel(){
  document.body.classList.toggle('preparing',preparing);
  $('splash').hidden=playing||preparing;$('prompt').hidden=$('hud').hidden=!playing;
  document.body.classList.toggle('playing',playing);
- $('pause').disabled=!playing&&phase!=='pause';write('pause',phase==='pause'?'â–¶':'â…¡');
+ $('pause').disabled=!playing&&phase!=='pause';write('pause',phase==='pause'?'▶':'Ⅱ');
  const [level,title,desc]=titles[mode];
- write('level',level+(dual()?'   /   Ã‡Ä°FT':''));
+ write('level',level+(dual()?'   /   ÇİFT':''));
  write('title',phase==='end'?score+' puan':phase==='pause'?'Mola':title);
- const summary=dual()?'Turkuaz '+game.hits[0]+' isabet  Â·  Pembe '+game.hits[1]+' isabet':game.hits[slot]+' isabet';
- write('desc',phase==='end'?summary+'. Yeni bir turda rekorunu geliÅŸtirebilirsin.':desc);
+ const summary=dual()?'Turkuaz '+game.hits[0]+' isabet  ·  Pembe '+game.hits[1]+' isabet':game.hits[slot]+' isabet';
+ write('desc',phase==='end'?summary+'. Yeni bir turda rekorunu geliştirebilirsin.':desc);
  write('record','REKOR  '+record);
- write('cta',phase==='end'?'Yeni tur':phase==='pause'?'Devam et':'HazÄ±rlÄ±ÄŸa geÃ§');
+ write('cta',phase==='end'?'Yeni tur':phase==='pause'?'Devam et':'Hazırlığa geç');
 }
 function start(){
  if(!active().every(h=>h.online(performance.now(),source)))return;
@@ -110,7 +110,7 @@ function receiveState(s){
    }
   }
   if(menu){
-    if(phase==='play')tell('Oyun deÄŸiÅŸtirmek iÃ§in Ã¶nce START ile duraklat');
+    if(phase==='play')tell('Oyun değiştirmek için önce START ile duraklat');
     else if(!go)setup(modes[(modes.indexOf(mode)+1)%3]);
   }
   else if(go){if(phase==='play')pause();else start()}
@@ -140,7 +140,7 @@ $('source').onchange=e=>{
  setup(mode)
 };
 $('flip').onclick=()=>{flipped=!flipped;setup(mode)};
-$('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{tell('Tam ekran aÃ§Ä±lamadÄ±')}};
+$('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{tell('Tam ekran açılamadı')}};
 $('start').onclick=start;
 $('pause').onclick=()=>phase==='play'?pause():start();
 $('restart').onclick=()=>setup(mode);
@@ -157,7 +157,7 @@ function award(value,x,y,id,col='#ffec90'){
     fx.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-115,col,life:.54})
    }
  }else combo=0;
- popup.push({x,y:clamp(y-40,235,774),txt:value?'+'+value:'KaÃ§tÄ±',age:0,col:value?col:'#ffd1cd'})
+ popup.push({x,y:clamp(y-40,235,774),txt:value?'+'+value:'Kaçtı',age:0,col:value?col:'#ffd1cd'})
 }
 function effects(dt){
  for(const p of fx){
@@ -187,7 +187,7 @@ function fishing(h,playing){
  }
  const p=h.pos;
  if(h.click&&!game.cast&&elapsed>=game.cool){
-   if(p.y<(mobile?441:486))tell('Suyun yÃ¼zeyine niÅŸan al');
+   if(p.y<(mobile?441:486))tell('Suyun yüzeyine nişan al');
    else {
     let index=-1,dist=Math.min(120,W*.17);
     fish.forEach((f,i)=>{const d=Math.hypot(f.x-p.x,f.y-p.y);if(d<dist){index=i;dist=d}});
@@ -195,7 +195,7 @@ function fishing(h,playing){
    }
  }
  const a=game.cast;
- let msg='BalÄ±ÄŸÄ±n yakÄ±nÄ±na niÅŸan al  Â·  T ile at';
+ let msg='Balığın yakınına nişan al  ·  T ile at';
  for(const [i,f] of fish.entries()){
    const old=game.returning;
    if(i===old?.index){
@@ -211,7 +211,7 @@ function fishing(h,playing){
  if(a){
    const bite=elapsed>=a.bite;
    art.rod(a.x,a.y,false);art.floatAt(a.x,a.y,t,bite&&a.index>=0);
-   msg=bite?'Åžimdi yukarÄ± Ã§ek!':'ÅžamandÄ±rayÄ± izleâ€¦';
+   msg=bite?'Şimdi yukarı çek!':'Şamandırayı izle…';
    if(!bite)a.rest=p.y;
    const up=bite&&a.rest-p.y>82;
    if((a.index<0&&bite)||elapsed>a.bite+1.25||up){
@@ -244,7 +244,7 @@ function archery(h,dt,playing){
    }
  }
  art.bow(W*.5,game.pull);
- return game.drawing?(game.pull>=1?'Tam gÃ¼Ã§ Â· BÄ±rak':'YayÄ± ger   '+Math.round(game.pull*100)+'%'):'TetiÄŸi sÄ±k, niÅŸan al ve bÄ±rak'
+ return game.drawing?(game.pull>=1?'Tam güç · Bırak':'Yayı ger   '+Math.round(game.pull*100)+'%'):'Tetiği sık, nişan al ve bırak'
 }
 function spawn(h,n,offset){
  const o=game.boxes.find(b=>!b.active);if(!o)return;
@@ -291,7 +291,7 @@ function slicing(playing){
    c.globalAlpha=1
  }
  for(const h of active())art.blade(h,t);
- return dual()?'Rengini eÅŸleÅŸtir  Â·  Ok yÃ¶nÃ¼nde kes':'Halka belirdiÄŸinde ok yÃ¶nÃ¼nde kes'
+ return dual()?'Rengini eşleştir  ·  Ok yönünde kes':'Halka belirdiğinde ok yönünde kes'
 }
 function reticle(p){
  const {x,y}=p;
@@ -311,21 +311,21 @@ function updateHUD(now,who,missing){
    const el=$('h'+h.id),d=h.device;
    el.classList.toggle('active',who.includes(h));
    el.classList.toggle('live',h.online(now,source));
-   const text=!latest?'â€”':d?.idle?'LED off':h.data?(source==='eye'&&!h.data.optical?'KÃ¼re yok':Math.round(d.hz)+' Hz'):d?.link||'KapalÄ±';
+   const text=!latest?'—':d?.idle?'LED off':h.data?(source==='eye'&&!h.data.optical?'Küre yok':Math.round(d.hz)+' Hz'):d?.link||'Kapalı';
    if(el.querySelector('span').textContent!==text)el.querySelector('span').textContent=text;
    el.querySelector('em').style.width=(h.data?.trigger||0)/255*65+'px'
  }
- let msg='Her iki kolu hazÄ±rla ve birinde MOVEâ€™a bas';
- if(!latest)msg='KÃ¶prÃ¼ye baÄŸlanÄ±lÄ±yorâ€¦';
+ let msg='Her iki kolu hazırla ve birinde MOVE’a bas';
+ if(!latest)msg='Köprüye bağlanılıyor…';
  else if(missing){
    const n='Move 0'+(missing.id+1);
-   msg=!missing.data?n+' iÃ§in PSâ€™ye bas':source==='eye'?
-   !latest.camera?.enabled?'PS Eye kapalÄ± Â· YÃ¶n modunu seÃ§':n+' kÃ¼resini kameraya gÃ¶ster':n+' yÃ¶n verisi bekleniyor'
- }else if(!dual())msg='HazÄ±rlÄ±ÄŸa geÃ§mek iÃ§in MOVEâ€™a bas';
- if(ok&&phase==='pause')msg='NiÅŸan al, MOVE ile devam et';
+   msg=!missing.data?n+' için PS’ye bas':source==='eye'?
+   !latest.camera?.enabled?'PS Eye kapalı · Yön modunu seç':n+' küresini kameraya göster':n+' yön verisi bekleniyor'
+ }else if(!dual())msg='Hazırlığa geçmek için MOVE’a bas';
+ if(ok&&phase==='pause')msg='Nişan al, MOVE ile devam et';
  write('hint',msg);$('start').disabled=!ok;
  write('status',now<until?notice:!ok&&phase==='play'?msg:'');
- write('score',String(score).padStart(4,'0'));write('combo','Ã—'+combo);
+ write('score',String(score).padStart(4,'0'));write('combo','×'+combo);
  const sec=Math.max(0,Math.ceil(60-elapsed));
  write('timer',sec===60?'01:00':'00:'+String(sec).padStart(2,'0'));
  $('timerBar').style.width=(100-elapsed/60*100)+'%'
