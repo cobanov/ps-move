@@ -13,34 +13,45 @@
 <body>
 <a class="skip" href="#content">Skip to content</a>
 <header><a class="logo" href="/"><img alt="" src="img/mark.svg" width="36" height="36">Move Studio</a>
-<nav><a href="#inside">Features</a><a href="#setup">Setup</a><a href="https://github.com/cobanov/ps-move">GitHub ↗</a></nav></header>
+<nav><a href="#inside">Demos</a><a href="/play/#slice">Arcade</a><a href="#setup">Setup</a><a href="https://github.com/cobanov/ps-move">GitHub ↗</a></nav></header>
 <main id="content">
 <section class="lead">
 <div class="copy"><p class="code"><i></i> Windows 11 &nbsp; / &nbsp; Open source</p>
 <h1>Turn your PS Moves into <em>3D brushes</em></h1>
-<p class="sub">Draw with both hands in TouchDesigner. Squeeze a trigger for a thicker stroke, then turn the whole drawing to see its depth.</p>
-<div class="actions"><a class="get" href="https://github.com/cobanov/ps-move/archive/refs/heads/main.zip">Download source <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M10 2v11m-5-5 5 5 5-5M3 14v3h14v-3"/></svg></a><a href="#setup">Set up your wands ↓</a></div>
+<p class="sub">Draw with both hands in TouchDesigner, stream motion to Python or take a swing in the browser arcade.</p>
+<div class="actions"><a class="get" href="/play/#slice"><svg width="17" height="17" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M4 2L18 10L4 18Z"/></svg> Play in browser</a><a href="#inside">Watch demo <span>0:26 ↓</span></a></div>
+<p class="compat">Browser beta · Paired ZCM1 · Desktop Chrome or Edge.<br><a href="#setup">First time? Pair your controller →</a></p>
 </div>
 <figure aria-label="Interactive 3D model of two PS3 Move controllers">
-<svg aria-hidden="true" class="orbit" viewBox="0 0 560 520" fill="none" stroke="currentColor"><ellipse cx="280" cy="260" rx="269" ry="127" transform="rotate(-34 280 260)"/><ellipse cx="280" cy="260" rx="260" ry="172" transform="rotate(39 280 260)"/><circle cx="280" cy="260" r="208" stroke-dasharray="2 6"/></svg>
 <img class="poster" alt="A turquoise and a pink PS Move controller" width="560" height="520" src="/img/pair.png">
-<div id="pair"></div><figcaption><span><i></i> 01</span><span id="turn">Drag to rotate</span><span>02 <i></i></span></figcaption></figure>
+<div id="pair"></div><button class="expand" aria-label="Inspect in full screen" title="Inspect in full screen"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg></button><input type="range" aria-label="Zoom" min="1" max="2.4" step=".05" value="1"><figcaption><span><i></i> 01</span><span id="turn">Drag to rotate</span><span>02 <i></i></span></figcaption></figure>
 </section>
-<section class="inside" id="inside">
-<article><div class="frame"><img width="1120" height="630" src="img/paint.png" alt="Air Paint canvas in Move Studio"></div><h2>Draw in space</h2><p>PS Eye follows each lit sphere. Undo a stroke on one hand, keep the other, and save the result as a PNG and 3D points.</p></article>
-<article><div class="frame"><img width="1440" height="840" src="img/studio.png" alt="Two controllers and their sensor plots with the camera image hidden"></div><h2>Read every gesture</h2><p>Stream rotation, buttons and trigger pressure to Python or OSC. Add the camera when you need position.</p></article>
-<article><div class="frame"><img width="1200" height="760" src="img/arcade.png" alt="Two blades in the Neon Hat motion game"></div><h2>Play a round</h2><p>Slice a cube with each hand, draw a bow or go fishing. All three games work with just Bluetooth.</p></article>
+<section class="inside" id="inside" aria-label="Move Studio demos">
+<div class="screen">
+<video id="showreel" muted playsinline controls preload="none" width="1280" height="720" poster="/img/paint.png" aria-label="Move Studio demos. Silent, 26 seconds." aria-describedby="demo-story">
+<source src="/media/move-studio.mp4" type="video/mp4">
+<a href="/media/move-studio.mp4">Download the demo video</a>
+</video>
+</div>
+<div class="chapters" id="demo-story">
+<h2>See it in motion</h2>
+<button type="button" data-at="0" aria-controls="showreel" aria-current="true"><time>00:00</time><span><strong>Air Paint</strong>Replay a saved two-hand drawing, then orbit around the strokes.</span></button>
+<button type="button" data-at="9" aria-controls="showreel"><time>00:09</time><span><strong>Motion tracking</strong>See the two sphere paths alongside the recorded sensor graphs.</span></button>
+<button type="button" data-at="17" aria-controls="showreel"><time>00:17</time><span><strong>Neon Hat</strong>Watch two controllers cut through incoming blocks in a recorded round.</span></button>
+</div>
 </section>
-<section id="setup"><div><p class="code">Getting started</p><h2>From the drawer<br>to the canvas</h2><p>Tested on Windows 11 with two PS3-era ZCM1 wands. Start with a Mini-USB data cable and Bluetooth.</p></div>
+<script type="module" src="/demo.js"></script>
+<section id="setup"><div><p class="code">Getting started</p><h2>From the drawer<br>to the canvas</h2><p>Tested on Windows 11 with two PS3-era ZCM1 wands. Start with a Mini-USB data cable and Bluetooth.</p><a class="get download" href="https://github.com/cobanov/ps-move/archive/refs/heads/main.zip">Download source ↓</a>
+<p class="browser-note"><b>Already paired?</b> Unplug USB, press PS and open <a href="/play/#slice">Arcade</a> in desktop Chrome or Edge. Click <b>Kol bağla</b>, select your controller and keep it still for one second. Press MOVE to start. Repeat for a second wand.</p></div>
 <ol><li><h3>Install the bridge</h3><p>Extract the source, install Python 3.12 x64 and run this in the project folder.</p><div class="cmd"><code>py -3.12 setup.py</code><button>Copy</button></div></li>
-<li><h3>Pair one wand at a time</h3><p>Connect over USB, run <code>Pair.cmd</code> as administrator and follow the prompts. Open <code>Start.cmd</code> to see both hands.</p></li>
+<li><h3>Pair one wand at a time</h3><p>Connect over USB, run <code>Pair.cmd</code> as administrator and follow the prompts. Open <code>Start.cmd</code> for the desktop dashboard. Browser games use WebHID directly after pairing, with approximate orientation and no camera.</p></li>
 <li><h3>Add depth with PS Eye</h3><p>Follow the <a href="https://github.com/cobanov/ps-move#add-the-camera">camera setup</a>, calibrate the distance and open <code>AirPaint.toe</code> in TouchDesigner. Or use <code>Paint.cmd</code> for the standalone canvas.</p></li></ol></section>
 </main>
 <footer><div class="foot"><div><a class="logo" href="/"><img src="img/mark.svg" width="28" height="28" alt="">Move Studio</a><p>Made by <a href="https://cobanov.dev">Mert Cobanov</a></p></div>
-<div><b>Project</b><a href="https://github.com/cobanov/ps-move">Source code</a><a href="https://github.com/cobanov/ps-move/issues">Report an issue</a></div>
+<div><b>Project</b><a href="https://github.com/cobanov/ps-move">Source code</a><a href="/media/move-studio.mp4" download>Demo video</a><a href="https://github.com/cobanov/ps-move/issues">Report an issue</a></div>
 <div><b>Guides</b><a href="https://github.com/cobanov/ps-move/tree/main/painting">Air Paint</a><a href="https://github.com/cobanov/ps-move/blob/main/docs/OSC.md">OSC reference</a></div>
 <div><b>About</b><a href="https://github.com/cobanov/ps-move/blob/main/LICENSE">MIT license</a><a href="#privacy" id="notice">Privacy</a></div></div>
-<details id="privacy"><summary>Site analytics</summary><p>This site counts visits with self-hosted OpenAnalytics and Cloudflare Web Analytics. OpenAnalytics stores a random visitor ID in local storage and records page views, clicked labels, referral, screen size, browser, device and approximate city and country. It does not save your IP address or what you type. Cloudflare counts views without cookies. The desktop app runs locally. This website has no access to your camera or controllers.</p></details>
+<details id="privacy"><summary>Site analytics</summary><p>This site counts visits with self-hosted OpenAnalytics and Cloudflare Web Analytics. OpenAnalytics stores a random visitor ID in local storage and records page views, clicked labels, referral, screen size, browser, device and approximate city and country. It does not save your IP address or what you type. Cloudflare counts views without cookies. The desktop app runs locally. The browser arcade requests access to the controller you select. It processes reports locally, without a camera or telemetry upload. The home page does not request device access.</p></details>
 <small>Independent project. PlayStation and PlayStation Move are trademarks of Sony Interactive Entertainment. TouchDesigner is a trademark of Derivative.</small></footer>
 <script>
 document.querySelector('.cmd button').onclick=async function(){try{await navigator.clipboard.writeText(this.previousElementSibling.textContent);this.textContent='Copied'}catch{this.textContent='Select text'}setTimeout(()=>this.textContent='Copy',1700)};

@@ -1,3 +1,4 @@
+import {studio} from './stage.js'
 import React,{useEffect,useRef} from 'react'
 import {createRoot} from 'react-dom/client'
 import {useReducedMotion} from './kit/reduced-motion'
@@ -12,17 +13,36 @@ function Pair(){
   try{ renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'}) }catch{ return }
   const camera=new T.PerspectiveCamera(32,1,.1,60),scene=new T.Scene()
   camera.position.z=13
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.7))
+
   renderer.setClearColor(0x000000,0)
   const canvas=renderer.domElement
   el.append(canvas)
-  const hands=[0,1].map(i=>{
-   const {wand,setColor}=createWand(scene)
+  const models=[0,1].map(i=>{
+   const model=createWand(scene)
+   const {wand,setColor}=model
    setColor(i?0xff377c:0x09f3d8)
    const side=i?1:-1
-   wand.position.set(side*1.46,i?-.25:.26,i?-.48:.4)
-   return wand
+   wand.position.set(side*1.28,i?-.028:.14,i?-.26:.36)
+   return model
   })
+  const hands=models.map(m=>m.wand)
+  const stage=studio(scene,renderer,hands)
+  const figure=el.closest('figure')
+  const expand=figure.querySelector('.expand')
+  const zoom=figure.querySelector('input[type="range"]')
+  expand.onclick=async()=>{
+    try{
+      if(document.fullscreenElement)await document.exitFullscreen()
+      else await figure.requestFullscreen()
+    }catch{figure.classList.toggle('enlarged');fullscreen()}
+  }
+  zoom.oninput=()=>{camera.zoom=Number(zoom.value);camera.updateProjectionMatrix();kick()}
+  const fullscreen=()=>{
+    const active=!!document.fullscreenElement||figure.classList.contains('enlarged')
+    expand.setAttribute('aria-label',active?'Close inspector':'Inspect in full screen')
+    if(!active){zoom.value='1';zoom.oninput()}
+  }
+  document.addEventListener('fullscreenchange',fullscreen)
   let target=0,yaw=0,pitch=.16,tilt=.16,drag=null,frame=0,dirty=true,seen=true
   const limit=x=>Math.max(-Math.PI/2,Math.min(Math.PI/2,x))
   const draw=()=>{
@@ -33,9 +53,9 @@ function Pair(){
    pitch+=(tilt-pitch)*(still?1:.18)
    hands.forEach((wand,i)=>{
     const side=i?1:-1
-    wand.rotation.set(pitch+Math.sin(angle)*.045,yaw-side*.34+Math.sin(angle)*.16,-.47+side*.08,'ZXY')
+    wand.rotation.set(pitch+Math.sin(angle)*.045,yaw-side*.34+Math.sin(angle)*.16,-.285+side*.08,'ZXY')
    })
-   renderer.render(scene,camera)
+   stage.draw(camera)
    if(dirty){el.closest('figure').classList.add('loaded');dirty=false}
    if(!still || Math.abs(target-yaw)+Math.abs(tilt-pitch)>.001)frame=requestAnimationFrame(draw)
   }
@@ -43,7 +63,12 @@ function Pair(){
   const resize=new ResizeObserver(()=>{
    const w=el.clientWidth,h=el.clientHeight
    if(!w||!h)return
-   camera.aspect=w/h;camera.position.z=13/Math.min(1,w/h*1.02);camera.updateProjectionMatrix()
+   camera.aspect=w/h;camera.position.set(0,1.48,11.83/Math.min(1,w/h*1.02))
+   camera.lookAt(0,-.19,0)
+   camera.updateProjectionMatrix()
+   const dpr=Math.min(Math.max(devicePixelRatio,1.65),2.5,Math.sqrt(4200000/(w*h)))
+   renderer.setPixelRatio(dpr)
+   stage.resize(w*dpr,h*dpr)
    renderer.setSize(w,h);kick()
   });resize.observe(el)
   const visible=new IntersectionObserver(([entry])=>{seen=entry.isIntersecting;kick()});visible.observe(el)
@@ -61,7 +86,7 @@ function Pair(){
   }
   el.onkeydown=e=>{
     switch(e.key){
-      case 'Home':target=0;tilt=.16;break
+      case 'Home':target=0;tilt=.16;zoom.value='1';zoom.oninput();break
       case 'ArrowLeft':target-=.42;break
       case 'ArrowRight':target+=.42;break
       case 'ArrowUp':tilt=limit(tilt-.32);break
@@ -71,7 +96,7 @@ function Pair(){
     e.preventDefault();kick()
   }
   document.addEventListener('visibilitychange',kick)
-  return ()=>{cancelAnimationFrame(frame);document.removeEventListener('visibilitychange',kick);resize.disconnect();visible.disconnect();canvas.remove();scene.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose()});renderer.dispose()}
+  return ()=>{document.removeEventListener('fullscreenchange',fullscreen);stage.dispose();models.forEach(m=>m.dispose());cancelAnimationFrame(frame);document.removeEventListener('visibilitychange',kick);resize.disconnect();visible.disconnect();canvas.remove();scene.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose()});renderer.dispose()}
  },[still])
  return <div className="viewer" ref={host} tabIndex="0" role="group" aria-label="Turn the two Move controllers with a drag or the arrow keys. Home resets the view."/>
 }

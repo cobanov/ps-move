@@ -2,11 +2,22 @@
 
 Use two PS3 Move controllers as pressure-sensitive 3D brushes, motion controllers for games, or live inputs for an installation. Move Studio runs on Windows and streams data to Python and TouchDesigner on the same PC.
 
-[Website](https://psmove.cobanov.dev) · [Download source](https://github.com/cobanov/ps-move/archive/refs/heads/main.zip) · [Air Paint](painting/README.md) · [OSC reference](docs/OSC.md)
+[Play in the browser](https://psmove.cobanov.dev/play/#slice) · [Watch the demo](https://psmove.cobanov.dev/#inside) · [Website](https://psmove.cobanov.dev) · [Download source](https://github.com/cobanov/ps-move/archive/refs/heads/main.zip) · [Air Paint](painting/README.md) · [OSC reference](docs/OSC.md)
 
 ![Two strokes drawn simultaneously with real PS Move controllers in Air Paint](www/img/paint.png)
 
 **Start with Bluetooth.** A single wand is enough to inspect buttons, trigger pressure, battery, accelerometer, gyroscope, magnetometer and orientation. Add a second for two-handed play. Add a PS Eye to record the position of each lit sphere.
+
+## Browser arcade · experimental
+
+If Windows already recognizes your ZCM1 over Bluetooth, try [Neon Hat](https://psmove.cobanov.dev/play/#slice), [archery](https://psmove.cobanov.dev/play/#bow) or [fishing](https://psmove.cobanov.dev/play/#fish) in desktop Chrome or Edge. You can skip Python, the desktop bridge and camera for these games.
+
+1. Disconnect USB, tap PS and check that the controller connects to Windows.
+2. Click **Kol bağla** on the game page and choose the motion controller in the browser picker. Set it down for one second to let the game zero the gyroscope. Wait for a report rate and the ready message.
+3. To use both hands in Neon Hat, click **İkinci kolu bağla** and select a different controller. Hold the wands facing forward. Press MOVE to start preparation, then MOVE on each hand to centre it.
+4. MOVE resets aim in play. Start pauses the round. **Bağlantıyı kes** releases the browser handles. If the picker is empty, check OS pairing, browser support and whether another application owns the device.
+
+The [WebHID](https://developer.chrome.com/docs/capabilities/hid) path reads input locally with your permission. The first pairing still requires writing the host Bluetooth address over USB using the [pairing workflow](https://psmoveapi.readthedocs.io/en/latest/pairing.html). The [Web Bluetooth API](https://developer.chrome.com/docs/capabilities/bluetooth) targets BLE devices and cannot do this Classic Bluetooth setup. The browser estimates orientation with a stationary bias and approximate gyro gains. Use the desktop version for optical tracking, calibrated motion, OSC, lamp and rumble controls. The report decoder was checked against physical ZCM1 input. End-to-end WebHID hardware compatibility is still under test.
 
 ## Get moving
 
@@ -69,7 +80,7 @@ for wand in state()["devices"]:
         print(wand["id"], sample["trigger"], sample["quat"])
 ```
 
-For continuous input, iterate over `client.updates()` with `async for`. The dashboard, WebSocket and OSC default to loopback. Keep them local. The website cannot control your devices.
+For continuous input, iterate over `client.updates()` with `async for`. The dashboard, WebSocket and OSC default to loopback. Keep them local. The hosted arcade is a separate, read-only WebHID client. It never opens a connection to the desktop bridge.
 
 ## Troubleshooting
 

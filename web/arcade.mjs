@@ -1,0 +1,21 @@
+import {build} from 'esbuild'
+import {mkdir,readFile,writeFile} from 'node:fs/promises'
+const folder='../www/play'
+await mkdir(folder,{recursive:true})
+const bundle={bundle:true,minify:true,legalComments:'inline',format:'esm'}
+await build({...bundle,entryPoints:['../ui/games.js'],outfile:folder+'/arcade.js'})
+await build({...bundle,external:['/fonts/*'],entryPoints:['play.css'],outfile:folder+'/arcade.css'})
+await writeFile(folder+'/SHADER-LICENSE.txt',(await readFile('../ui/SHADER-LICENSE.txt','utf8')).trimEnd()+'\n')
+let html=await readFile('../ui/games.html','utf8')
+html=html.replace(/<link rel="stylesheet".*?<\/head>/,'<link rel="stylesheet" href="/play/arcade.css"></head>')
+ .replace(/src="\/ui\/games.js[^"]+"/,'src="/play/arcade.js"')
+ .replace('href="data:,"','href="/img/mark.svg"')
+ .replace('<button id="start"',`<div class="join">
+   <button id="connectMove" disabled>Kol bağla</button><button id="releaseMove" hidden>Bağlantıyı kes</button>
+   <p id="connectionNote" role="status">Bilgisayarla eşleşmiş PS Move’un PS tuşuna bas. USB kablosunu çıkarıp kolu listeden seç.</p>
+   <a href="/#setup">İlk eşleşme ve destek ↗</a>
+  </div>
+  <button id="start"`)
+ .replace(/<select id="source".*?<\/select>/,'<select hidden id="source"><option value="imu">Yön</option></select>')
+if(!html.includes('connectMove')||html.includes('/ui/'))throw Error('Arcade entry template changed')
+await writeFile(folder+'/index.html',html.trimEnd()+'\n')

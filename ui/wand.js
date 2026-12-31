@@ -9,7 +9,7 @@ export function model(stage){
  renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
  stage.append(renderer.domElement);
  camera.position.set(0,0,13);
- const {wand,setColor,setInput}=createWand(scene);
+ const {wand,setColor,setInput,dispose:disposeWand}=createWand(scene);
  const anchor=new T.Vector3(),offset=new T.Vector3();
  const preview=new PreviewPose();
  let latestPoint=null;
@@ -55,7 +55,7 @@ export function model(stage){
      render()
    },
    dispose(){
-     resize.disconnect();scene.traverse(obj=>{obj.geometry?.dispose();obj.material?.map?.dispose();obj.material?.dispose()});
+     resize.disconnect();disposeWand();scene.traverse(obj=>{obj.geometry?.dispose();obj.material?.map?.dispose();obj.material?.dispose()});
      renderer.dispose();renderer.forceContextLoss()
    }
  }

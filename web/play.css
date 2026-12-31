@@ -1,0 +1,20 @@
+@import '../ui/arcade.css';
+@import '../ui/arcade-glass.css';
+
+@font-face{font-family:Geist;src:url('/fonts/geist.woff2') format('woff2');font-weight:100 900;font-display:swap}
+body,button,select{font-family:Geist,Arial,sans-serif}
+.join{margin:20px 0 14px}
+.join button{display:inline-flex;align-items:center;border-radius:6px;font-size:16px;padding:13px 20px;background:#80e7d4;color:#0c1515;font-weight:600;border:none;cursor:pointer}
+.join button:hover{background:#b2f8e9}
+.join button:disabled{opacity:.68;cursor:default}
+.join #releaseMove{font-size:13px;background:#17181b;color:#efeff4;margin-left:10px}
+.join #connectionNote{font-size:15px;line-height:1.5;margin:13px 0 6px;max-width:440px}
+.join a{color:#c9cfce;font-size:13px;text-decoration:underline;text-underline-offset:4px}
+#start:disabled,#hint:has(+ #start:disabled),.intro:has(#start:disabled) #hint,.join [hidden],#mirror,#source{display:none!important}
+.intro:has(#start:not(:disabled)) .join{margin:8px 0}
+.intro:has(#start:not(:disabled)) .join button{font-size:13px;padding:7px 10px}
+.intro:has(#start:not(:disabled)) .join a{display:none}
+.intro:has(#start:not(:disabled)) #connectionNote{margin:5px 0;font-size:13px}
+@media(max-height:800px),(max-width:700px){.intro{top:49%;max-height:65vh;overflow:auto}.intro h1{font-size:clamp(36px,6vw,72px)}.intro #desc{font-size:15px}.join{margin:10px 0}.join #connectionNote{font-size:14px}.stats{display:none}.join button{padding:9px 14px}}
+@media(max-width:680px){.intro{width:90%;left:5%}.join #releaseMove{margin-left:4px}.join button{font-size:14px}}
+.join a{display:inline-block}.join button:disabled{cursor:default}

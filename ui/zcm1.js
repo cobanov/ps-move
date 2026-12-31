@@ -10,16 +10,35 @@ const vec = (x,y) => new T.Vector2(x,y);
 
 // Three broad studio reflections. Keep the key fixed in view space as the
 // controller turns. The fine grain is masked to the moulded parts.
+// A repeatable micro-normal field in object space. Mipmaps keep the
+// texture on the shell as it moves and filter it at dashboard scale.
+function polymer(){
+  let seed=937
+  const bytes=new Uint8Array(256*256*4)
+  for(let i=0;i<bytes.length;i++){
+    seed=(Math.imul(1664525,seed)+1013904223)>>>0
+    bytes[i]=seed>>>24
+  }
+  const field=new T.DataTexture(bytes,256,256)
+  field.wrapS=field.wrapT=T.RepeatWrapping
+  field.generateMipmaps=true
+  field.minFilter=T.LinearMipmapLinearFilter
+  field.magFilter=T.LinearFilter
+  field.needsUpdate=true
+  return field
+}
+
 const vertexShader = `
  varying vec3 N, V;
  varying vec2 st;
  varying float height;
+ varying vec3 localPoint;
  void main(){
    vec4 p=modelViewMatrix*vec4(position,1.);
    N=normalMatrix*normal;
    V=-p.xyz;
    st=uv;
-   height=position.y;
+   height=position.y;localPoint=position;
    gl_Position=projectionMatrix*p;
  }`;
 
@@ -27,28 +46,39 @@ const finishShader = `
  varying vec3 N,V;
  varying vec2 st;
  varying float height;
+ varying vec3 localPoint;
  uniform vec3 base,led;
+ uniform sampler2D field;
  uniform float sheen,pressed,shell;
  #ifdef PRINT
  uniform sampler2D ink;
  #endif
  void main(){
-   vec3 n=normalize(N),v=normalize(V);
+   vec3 v=normalize(V);
+   vec2 coord=localPoint.xy+localPoint.z*vec2(.67,.31);
+   vec3 pits=texture2D(field,coord*.82).rgb-.5;
+   vec3 mould=texture2D(field,coord*.169).rgb-.5;
+   vec3 n=normalize(normalize(N)+(.018*mould+.071*pits)*shell);
    vec3 r=reflect(-v,n);
-   float key=pow(max(dot(n,normalize(vec3(.35,.76,.8))),0.),2.);
+   float key=max(dot(n,normalize(vec3(.27,.88,.73))),0.);
    float edge=pow(1.-clamp(dot(v,n),0.,1.),3.);
-   float strip=exp(-(r.x-.34)*(r.x-.34)*12.6-.75*r.y*r.y)*smoothstep(-.32,.7,r.z);
-   float left=pow(max(dot(r,normalize(vec3(-.74,.18,-.64))),0.),10.);
-   float right=pow(max(dot(r,normalize(vec3(.6,.5,-.79))),0.),8.);
-   float top=pow(max(dot(r,normalize(vec3(.19,.86,.55))),0.),16.);
-   vec3 c=base*(.36+.64*key+.13*n.y);
-   c+=sheen*(vec3(.092,.092,.101)*strip + vec3(.086,.155,.29)*left
-      + vec3(.13,.155,.19)*right+vec3(.147,.15,.155)*top);
-   c+=vec3(.05,.073,.105)*edge*sheen;
+   float rough=clamp(.46+.043*mould.g+.14*pits.b-.11*min(sheen,1.),.21,.56);
+   vec3 halfV=normalize(v+normalize(vec3(.38,.74,.75)));
+   float NoH=max(dot(n,halfV),0.);
+   float a2=rough*rough*rough*rough;
+   float den=NoH*NoH*(a2-1.)+1.;
+   float lobe=.0045*a2/(den*den);
+   float strip=exp(-(r.x-.39)*(r.x-.39)*18.-1.48*r.y*r.y)*smoothstep(-.32,.7,r.z);
+   float left=pow(max(dot(r,normalize(vec3(-.82,.17,-.63))),0.),14.);
+   float right=pow(max(dot(r,normalize(vec3(.76,.19,-.74))),0.),19.);
+   vec3 c=base*(.31+.74*key+.08*n.y);
+   c+=sheen*(vec3(.119,.126,.143)*strip+vec3(.079,.132,.226)*left
+     +vec3(.115,.126,.151)*right+vec3(1.,.96,.93)*lobe);
+   c+=(vec3(.087,.119,.17)+led*.22)*edge*sheen;
    if(shell>.5){
-     c+=led*.16*smoothstep(1.22,1.74,height)*(.13+max(0.,n.y));
-     float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))));
-     c*=.92+.16*grain;
+     float spill=smoothstep(.69,1.77,height);
+     c+=led*spill*(.022+.51*max(0.,n.y)+.11*edge);
+     c*=1.+.19*pits.x+.047*mould.z;
    }
    c+=pressed*vec3(.018,.32,.21);
    #ifdef PRINT
@@ -68,8 +98,10 @@ const diffuserShader = `
    float rim=pow(max(0.,1.-f),2.3);
    float on=step(.0001,dot(led,led));
    vec3 off=vec3(.4,.445,.495)*(.68+.35*n.y+.24*f);
-   vec3 lit=led*(.72+.25*f+.027*n.y-.43*rim)
-            +vec3(.061,.067,.072)*(.28+.85*f+.54*n.y);
+   float scatter=pow(max(0.,dot(n,normalize(vec3(-.26,.38,1.)))),3.);
+   vec3 lit=led*(.62+.33*f+.11*n.y-.39*rim)
+            +vec3(.195,.213,.221)*scatter+vec3(.009,.028,.053);
+   lit+=vec3(.11)*pow(max(0.,dot(n,normalize(vec3(.3,.74,.68)))),30.);
    vec3 c=mix(off,lit,on)+vec3(.036,.072,.155)*rim;
    gl_FragColor=vec4(c,1.);
    #include <colorspace_fragment>
@@ -190,11 +222,11 @@ export function createWand(scene){
   const wand=new T.Group();
   wand.name='Move ZCM1';
   scene.add(wand);
-  const led=new T.Color(0);
+  const led=new T.Color(0),field=polymer();
   function finish(color,sheen=1,ink=null,shell=0){
     const mat=new T.ShaderMaterial({
       vertexShader,fragmentShader:finishShader,defines:ink?{PRINT:1}:{},
-      uniforms:{base:{value:new T.Color(color)},sheen:{value:sheen},shell:{value:shell},
+      uniforms:{field:{value:field},base:{value:new T.Color(color)},sheen:{value:sheen},shell:{value:shell},
         led:{value:led},pressed:{value:0},ink:{value:ink}}
     });
     mat.map=ink;
@@ -364,5 +396,5 @@ export function createWand(scene){
     trigger.material.uniforms.pressed.value=data?.buttons?.t ? .35:0;
     indicator.color.set(data?0xff1937:0x321722);
   }
-  return {wand,setColor,setInput};
+  return {wand,setColor,setInput,dispose:()=>field.dispose()};
 }
