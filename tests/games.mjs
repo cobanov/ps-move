@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import {aimed,project} from '../ui/gameplay.js';
-import {LobbyBlade} from '../ui/lobby.js';
-import {Hand,sliceHit,cuts} from '../ui/blades.js';
+import {aimed,project} from '../games/neon-hat/gameplay.js';
+import {LobbyBlade} from '../games/neon-hat/lobby.js';
+import {Hand,sliceHit,cuts} from '../games/neon-hat/blades.js';
 // Measurements from the real two-wand session and 50 cm calibration.
 const q=[.918594757117323,-.170590786510102,-.158428758516334,-.319347434981722];
 const q2=[.931293315052564,-.254023645392155,.174903796958028,-.193838620325648];
@@ -68,7 +68,7 @@ assert.ok(cuts({id:1,...path},{...target,id:1}));
 assert.ok(!cuts({id:0,trace:[],pos:center},target));
 console.log('Neon Hat · independent hands, stale samples, colour matching, four directions, scoring and optical home passed.');
 
-import {HoldTimer} from '../ui/prepare.js';
+import {HoldTimer} from '../games/neon-hat/prepare.js';
 const timer=new HoldTimer();
 assert.equal(timer.tick(0,true),0);
 assert.equal(timer.tick(150,true),150);

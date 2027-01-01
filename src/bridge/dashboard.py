@@ -1,4 +1,4 @@
-"""Offline Move dashboard. Run via Start.cmd or .venv/Scripts/python dashboard.py."""
+"""Offline Move dashboard. Run via Start.cmd or .venv/Scripts/python -m src.bridge.dashboard."""
 import argparse
 import asyncio
 import contextlib
@@ -13,9 +13,10 @@ import threading
 import time
 import webbrowser
 from aiohttp import web, WSMsgType
-from move import Hub, ROOT
-from osc_bridge import Bridge
-from optical import Eye, LIGHTS, fresh
+from src import ROOT
+from src.core.move import Hub
+from src.bridge.osc_bridge import Bridge
+from src.tracking.optical import Eye, LIGHTS, fresh
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--port',type=int,default=8765)
@@ -243,14 +244,23 @@ def open_window():
     else:
         webbrowser.open(url)
 
-async def main():
+async def legacy_game(req):
+    raise web.HTTPFound('/games/neon-hat/games.html')
+
+def create_app():
     app=web.Application(middlewares=[local_only])
     app.router.add_get('/',index)
     app.router.add_get('/state',state)
     app.router.add_get('/eye.jpg',preview)
     app.router.add_get('/ws',stream)
     app.router.add_post('/shutdown',shutdown)
+    app.router.add_get('/ui/games.html',legacy_game)
     app.router.add_static('/ui/',ROOT/'ui')
+    app.router.add_static('/games/neon-hat/',ROOT/'games/neon-hat')
+    return app
+
+async def main():
+    app=create_app()
     runner=web.AppRunner(app,access_log=None)
     await runner.setup()
     site=web.TCPSite(runner,'127.0.0.1',args.port)

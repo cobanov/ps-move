@@ -7,8 +7,8 @@ import time
 from threading import Thread
 from queue import Empty, Queue, Full
 import cv2
-sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-import client
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
+from src.bridge import client
 from airpaint import Painting, WIDTH, HEIGHT
 
 

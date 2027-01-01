@@ -1,15 +1,15 @@
 # Air Paint
 
-![A two-handed Air Paint drawing](../www/img/paint.png)
+![A two-handed Air Paint drawing](../../website/public/img/paint.png)
 
 Every point stores the sphere centre in metres and trigger pressure. Each hand has its own stroke history. You can undo a line in one colour while leaving the other colour intact.
 
 ## Start a session
 
-1. Follow the [camera setup](../README.md#add-the-camera). Start Move Studio, turn on PS Eye and check that each lit sphere has a tracking ring.
+1. Follow the [camera setup](../../README.md#add-the-camera). Start Move Studio, turn on PS Eye and check that each lit sphere has a tracking ring.
 2. Choose **one** canvas. Running both causes Circle to save two separate drawings.
    - **TouchDesigner** — Tested with [2025.33550](https://derivative.ca/release/202533550/75830). Activate your own license. Open [AirPaint.toe](AirPaint.toe) with [airpaint.py](airpaint.py) beside it. The Script TOP executes local Python, so open only a trusted copy. Press **F1** for Perform Mode and **Esc** to return. Close other OSC receivers on UDP 9000.
-   - **Standalone** — Double-click [Paint.cmd](../Paint.cmd) on Windows. This uses the same canvas code and reads the dashboard WebSocket. TouchDesigner is optional.
+   - **Standalone** — Double-click [Paint.cmd](Paint.cmd) on Windows. This uses the same canvas code and reads the dashboard WebSocket. TouchDesigner is optional.
 3. Separate the two lit spheres in view. Hold T on either or both hands and move. Release to finish a stroke. Move closer to the lens, then farther away, and press Triangle to see the depth.
 
 | Control | Action |
@@ -26,6 +26,6 @@ The OSC receiver checks that the pose is valid and belongs to the current frame.
 
 ## Inside TouchDesigner
 
-`/project1/out1` is a Script TOP. [callbacks.py](callbacks.py) loads the adjacent engine, which reads local OSC bundles and renders the drawing with NumPy and OpenCV. The [OSC guide](../docs/OSC.md) covers building a separate CHOP network.
+`/project1/out1` is a Script TOP. [callbacks.py](callbacks.py) loads the adjacent engine, which reads local OSC bundles and renders the drawing with NumPy and OpenCV. The [OSC guide](../../docs/OSC.md) covers building a separate CHOP network.
 
-To rebuild the .toe after editing the callbacks, close the project and back up any changes. Run `py -3.12 painting\build_toe.py "C:\path\to\TouchDesigner"` from the repository root, passing the installation directory containing `bin` and `Samples`. This replaces the generated project.
+To rebuild the .toe after editing the callbacks, close the project and back up any changes. Run `py -3.12 examples\air-paint\build_toe.py "C:\path\to\TouchDesigner"` from the repository root, passing the installation directory containing `bin` and `Samples`. This replaces the generated project.

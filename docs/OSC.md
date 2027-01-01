@@ -26,6 +26,6 @@ Start Move Studio and listen on UDP `127.0.0.1:9000`. Read one bundle per report
 
 ## TouchDesigner
 
-For an empty network, paste [touchdesigner.py](../touchdesigner.py) into a Text DAT and run it once. Inspect `move_osc` and `MOVE` for channels and `MOVE_POSE` for the processed output. Keep this receiver closed when using [Air Paint](../painting/README.md), which reads the bundles directly. The two workflows share port 9000 by default.
+For an empty network, paste [touchdesigner.py](../examples/touchdesigner/touchdesigner.py) into a Text DAT and run it once. Inspect `move_osc` and `MOVE` for channels and `MOVE_POSE` for the processed output. Keep this receiver closed when using [Air Paint](../examples/air-paint/README.md), which reads the bundles directly. The two workflows share port 9000 by default.
 
-For Python without an OSC receiver, [client.py](../client.py) exposes `state()`, `updates()` and `command()` using the local HTTP and WebSocket endpoints.
+For Python without an OSC receiver, [client.py](../src/bridge/client.py) exposes `state()`, `updates()` and `command()` using the local HTTP and WebSocket endpoints.

@@ -9,7 +9,7 @@
 ![Python 3.12](https://img.shields.io/badge/Python-3.12-ffcf57?logo=python&logoColor=white)
 [![MIT license](https://img.shields.io/badge/License-MIT-e65894)](LICENSE)
 
-[**Install**](#install) · [Watch the demo](https://psmove.cobanov.dev/#inside) · [Play Neon Hat](https://psmove.cobanov.dev/play/) · [Controls](#controls) · [Tools](#tools) · [Türkçe](README.tr.md)
+[**Install**](#install) · [Watch the demo](https://psmove.cobanov.dev/#inside) · [Play Neon Hat](https://psmove.cobanov.dev/play/) · [Controls](#controls) · [Tools](#tools) · [Türkçe](docs/README.tr.md)
 
 <a href="https://psmove.cobanov.dev/#inside"><img src="docs/tracking.gif" alt="Two recorded Move controller paths alongside the corresponding accelerometer and gyroscope graphs" width="820"></a>
 
@@ -24,13 +24,8 @@ One Bluetooth controller is enough to get started. Turn your wrist to rotate the
 Tested on Windows 11 Pro x64 with Intel Wireless Bluetooth, two first-generation **ZCM1** controllers and a PS3 Eye. Other controller revisions and Bluetooth adapters are unverified.
 
 1. [Download the ZIP](https://github.com/cobanov/ps-move/archive/refs/heads/main.zip) and extract it to a writable folder. Install [Python 3.12 x64](https://www.python.org/downloads/windows/) with the Windows launcher.
-2. Open PowerShell in the folder containing `setup.py` and run the following command.
-
-   ```powershell
-   py -3.12 setup.py
-   ```
-
-3. Connect **one charged controller** with a Mini-USB **data** cable. Right-click `Pair.cmd` and choose **Run as administrator**. When prompted, unplug USB and tap the small PS button every couple of seconds until connected. Repeat for the second controller.
+2. Double-click `Setup.cmd` in the project folder and wait for setup to finish.
+3. Connect **one charged controller** with a Mini-USB **data** cable. Right-click `scripts\Pair.cmd` and choose **Run as administrator**. When prompted, unplug USB and tap the small PS button every couple of seconds until connected. Repeat for the second controller.
 4. Double-click `Start.cmd` as your regular user. Open [Move Studio](http://127.0.0.1:8765/) if needed. Look for **Bluetooth** and a live reading in Hz. Squeeze T to check the trigger bar.
 
 <details>
@@ -44,11 +39,11 @@ Setup creates `.venv`, installs pinned dependencies and downloads a checksum-ver
 
 ## What you can do
 
-| [Air Paint](painting/README.md) | [Neon Hat](https://psmove.cobanov.dev/play/) |
+| [Air Paint](examples/air-paint/README.md) | [Neon Hat](https://psmove.cobanov.dev/play/) |
 | --- | --- |
 | Draw with both hands. Each trigger controls one brush. Rotate your drawing to see the depth. | Move each wrist to steer a blade. Match the cube’s colour and cut in the arrow direction when the ring appears. |
 | <img src="docs/air-paint.gif" alt="A saved drawing replayed in turquoise and pink, then rotated in 3D" width="400"> | <img src="docs/neon-hat.gif" alt="A recorded round with two blades cutting neon cubes" width="400"> |
-| [Set up the camera](#add-the-camera), then run `Paint.cmd` or open `painting/AirPaint.toe` in TouchDesigner and press F1. | Play in the browser or open **Neon Hat** in [Studio](http://127.0.0.1:8765/ui/games.html). Choose one controller or **Çift kılıç** for both. |
+| [Set up the camera](#add-the-camera), then run `examples\air-paint\Paint.cmd` or open `examples/air-paint/AirPaint.toe` in TouchDesigner and press F1. | Play in the browser or open **Neon Hat** in [Studio](http://127.0.0.1:8765/games/neon-hat/games.html). Choose one controller or **Çift kılıç** for both. |
 
 ## Controls
 
@@ -67,11 +62,11 @@ Setup creates `.venv`, installs pinned dependencies and downloads a checksum-ver
 
 - **[Dashboard](http://127.0.0.1:8765/)** shows battery, buttons, trigger pressure, orientation and live accelerometer, gyroscope and magnetometer graphs. Test vibration and change sphere colours here.
 - **[OSC](docs/OSC.md)** sends each controller’s data to `127.0.0.1:9000` over UDP. Try `/move/0/trigger` for the first hand or `/move/1/quat` for the second.
-- **[TouchDesigner](touchdesigner.py)** creates a receiver in an empty network. Paste the script into a Text DAT and run it once. Close that receiver before opening Air Paint on the same port.
-- **[Python](client.py)** reads the running bridge. Run `.venv\Scripts\python.exe client.py` or try this snippet from the project folder with the same interpreter.
+- **[TouchDesigner](examples/touchdesigner/touchdesigner.py)** creates a receiver in an empty network. Paste the script into a Text DAT and run it once. Close that receiver before opening Air Paint on the same port.
+- **[Python](src/bridge/client.py)** reads the running bridge. Run `.venv\Scripts\python.exe -m src.bridge.client` or try this snippet from the project folder with the same interpreter.
 
 ```python
-from client import state
+from src.bridge.client import state
 
 for wand in state()["devices"]:
     sample = wand.get("data")
@@ -79,7 +74,7 @@ for wand in state()["devices"]:
         print(wand["id"], sample["trigger"], sample.get("quat"))
 ```
 
-For a continuous stream, use `async for` with `client.updates()`. Keep the dashboard, WebSocket and OSC endpoints on loopback.
+For a continuous stream, use `async for` with `src.bridge.client.updates()`. Keep the dashboard, WebSocket and OSC endpoints on loopback.
 
 ## Good to know
 
@@ -93,7 +88,7 @@ For a continuous stream, use `async for` with `client.updates()`. Keep the dashb
 Air Paint needs a PS Eye. You can use the dashboard and play Neon Hat in **Yön** mode with the camera off.
 
 1. Connect the PS Eye directly to the PC. Check Device Manager. The tested setup uses iPi Soft WinUSB on **the camera interface only** (USB `1415:2000`, interface `00`). Leave the microphone, Bluetooth adapter and other USB devices untouched.
-2. Install Visual Studio 2022 Build Tools with **Desktop development with C++** and the Windows SDK. Run `py -3.12 setup.py --eye` from the project folder in **x64 Native Tools Command Prompt for VS 2022**. This builds the helpers with [PS3EYEDriver](https://github.com/zelmon64/PS3EYEDriver/tree/c8d80a6f705c0a40887d60963991fc92c46530be) and [libusb 1.0.30](https://github.com/libusb/libusb/releases/tag/v1.0.30).
+2. Install Visual Studio 2022 Build Tools with **Desktop development with C++** and the Windows SDK. Run `.\Setup.cmd --eye` from the project folder in **x64 Native Tools Command Prompt for VS 2022**. This builds the helpers with [PS3EYEDriver](https://github.com/zelmon64/PS3EYEDriver/tree/c8d80a6f705c0a40887d60963991fc92c46530be) and [libusb 1.0.30](https://github.com/libusb/libusb/releases/tag/v1.0.30).
 3. Place the camera near the centre of the display facing your hands. Enable **PS Eye** in Studio. Keep the two spheres apart in the preview.
 4. Select a visible controller. Hold its sphere in the middle of the image, **50 cm from the lens to the sphere centre**. Enter `50` and click **Calibrate depth**. Both controllers share the scale. Repeat after changing the lens setting.
 
@@ -120,12 +115,12 @@ node tests/games.mjs
 node tests/test-preview.mjs
 ```
 
-See [DESIGN.md](DESIGN.md) for the website, interactive controller model and Neon Hat build.
+See [DESIGN.md](docs/DESIGN.md) for the website, interactive controller model and Neon Hat build.
 
 ## License
 
 [MIT](LICENSE) for Move Studio’s original code. Dependencies retain their own licenses. The Windows runtime and camera libraries are downloaded separately. TouchDesigner is available from [Derivative](https://derivative.ca/).
 
-[Three.js](ui/THREE-LICENSE.txt) · [Stageshow](web/hero/kit/LICENSE) · [React and bundled notices](www/hero/hero.js.LEGAL.txt) · [Geist](www/fonts/geist-LICENSE.txt) · [Geist Mono](www/fonts/geist-mono-LICENSE.txt)
+[Three.js](ui/THREE-LICENSE.txt) · [Stageshow](website/hero/kit/LICENSE) · [React and bundled notices](website/public/hero/hero.js.LEGAL.txt) · [Geist](website/public/fonts/geist-LICENSE.txt) · [Geist Mono](website/public/fonts/geist-mono-LICENSE.txt)
 
 Independent community project. PlayStation and PlayStation Move are trademarks of Sony Interactive Entertainment.

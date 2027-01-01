@@ -1,5 +1,5 @@
 import unittest
-from move import Power
+from src.core.move import Power
 
 class TestTimer(unittest.TestCase):
     def test_rest_and_wake(self):

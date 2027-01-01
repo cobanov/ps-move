@@ -7,11 +7,11 @@
 [![ZIP indir](https://img.shields.io/badge/Download-ZIP-58ddcc)](https://github.com/cobanov/ps-move/archive/refs/heads/main.zip)
 ![Windows 11 x64](https://img.shields.io/badge/Windows_11-x64-3577ce)
 ![Python 3.12](https://img.shields.io/badge/Python-3.12-ffcf57?logo=python&logoColor=white)
-[![MIT lisansı](https://img.shields.io/badge/License-MIT-e65894)](LICENSE)
+[![MIT lisansı](https://img.shields.io/badge/License-MIT-e65894)](../LICENSE)
 
-[**Kurulum**](#kurulum) · [Demoyu izle](https://psmove.cobanov.dev/#inside) · [Neon Hat oyna](https://psmove.cobanov.dev/play/) · [Kontroller](#kontroller) · [Araçlar](#araçlar) · [English](README.md)
+[**Kurulum**](#kurulum) · [Demoyu izle](https://psmove.cobanov.dev/#inside) · [Neon Hat oyna](https://psmove.cobanov.dev/play/) · [Kontroller](#kontroller) · [Araçlar](#araçlar) · [English](../README.md)
 
-<a href="https://psmove.cobanov.dev/#inside"><img src="docs/tracking.gif" alt="İki Move kolunun kaydedilmiş hareketleri ve bunlara karşılık gelen ivmeölçer ve jiroskop grafikleri" width="820"></a>
+<a href="https://psmove.cobanov.dev/#inside"><img src="tracking.gif" alt="İki Move kolunun kaydedilmiş hareketleri ve bunlara karşılık gelen ivmeölçer ve jiroskop grafikleri" width="820"></a>
 
 </div>
 
@@ -24,13 +24,8 @@ Başlamak için Bluetooth ile bağlanan tek bir kol yeterli. Bileğini çevirinc
 Windows 11 Pro x64, Intel Wireless Bluetooth, iki adet birinci nesil **ZCM1** ve bir PS3 Eye ile denendi. Diğer Bluetooth adaptörleri ve kol modelleri henüz doğrulanmadı.
 
 1. [ZIP dosyasını indir](https://github.com/cobanov/ps-move/archive/refs/heads/main.zip) ve yazma iznin olan bir klasöre çıkar. [Python 3.12 x64](https://www.python.org/downloads/windows/) kurarken Windows başlatıcısını da seç.
-2. `setup.py` dosyasının bulunduğu klasörde PowerShell aç ve şu komutu çalıştır.
-
-   ```powershell
-   py -3.12 setup.py
-   ```
-
-3. Şarjı olan **tek bir kolu** Mini-USB **veri** kablosuyla bağla. `Pair.cmd` dosyasına sağ tıkla ve **Yönetici olarak çalıştır** seçeneğini seç. Ekranda kabloyu çıkarman istendiğinde USB’yi çıkar. Bağlanana kadar küçük PS tuşuna iki saniyede bir kısa bas. İkinci kol için tekrarla.
+2. Ana klasörde `Setup.cmd` dosyasına çift tıkla ve kurulumun tamamlanmasını bekle.
+3. Şarjı olan **tek bir kolu** Mini-USB **veri** kablosuyla bağla. `scripts\Pair.cmd` dosyasına sağ tıkla ve **Yönetici olarak çalıştır** seçeneğini seç. Ekranda kabloyu çıkarman istendiğinde USB’yi çıkar. Bağlanana kadar küçük PS tuşuna iki saniyede bir kısa bas. İkinci kol için tekrarla.
 4. `Start.cmd` dosyasına çift tıkla. Bu adımda yönetici izni gerekmez. Pencere açılmazsa [Move Studio’yu aç](http://127.0.0.1:8765/). **Bluetooth** yazısını ve Hz değerini kontrol et. T’yi sıktığında tetik çubuğu dolmalı.
 
 <details>
@@ -44,11 +39,11 @@ Kurulum `.venv` klasörünü oluşturur, bağımlılıkların belirlenmiş sür�
 
 ## Neler yapabilirsin?
 
-| [Air Paint](painting/README.md) | [Neon Hat](https://psmove.cobanov.dev/play/) |
+| [Air Paint](../examples/air-paint/README.md) | [Neon Hat](https://psmove.cobanov.dev/play/) |
 | --- | --- |
 | İki elinle havaya çiz. Her tetik bir fırçayı kontrol eder. Derinliği görmek için çizimi döndür. | Her bileğinle bir kılıcı yönet. Halka belirdiğinde küpü aynı renkteki kılıçla okun gösterdiği yönde kes. |
-| <img src="docs/air-paint.gif" alt="Turkuaz ve pembe çizgilerle kaydedilmiş çizimin tekrarı ve üç boyutlu dönüşü" width="400"> | <img src="docs/neon-hat.gif" alt="İki kılıçla neon küplerin kesildiği bir oyun kaydı" width="400"> |
-| [Kamerayı kur](#kamera-kurulumu). `Paint.cmd` dosyasını çalıştır veya TouchDesigner’da `painting/AirPaint.toe` dosyasını açıp F1’e bas. | Tarayıcıda oyna veya [Studio’da Neon Hat’ı aç](http://127.0.0.1:8765/ui/games.html). İstediğin kolu ya da **Çift kılıç** seçeneğini seç. |
+| <img src="air-paint.gif" alt="Turkuaz ve pembe çizgilerle kaydedilmiş çizimin tekrarı ve üç boyutlu dönüşü" width="400"> | <img src="neon-hat.gif" alt="İki kılıçla neon küplerin kesildiği bir oyun kaydı" width="400"> |
+| [Kamerayı kur](#kamera-kurulumu). `examples\air-paint\Paint.cmd` dosyasını çalıştır veya TouchDesigner’da `examples/air-paint/AirPaint.toe` dosyasını açıp F1’e bas. | Tarayıcıda oyna veya [Studio’da Neon Hat’ı aç](http://127.0.0.1:8765/games/neon-hat/games.html). İstediğin kolu ya da **Çift kılıç** seçeneğini seç. |
 
 ## Kontroller
 
@@ -66,12 +61,12 @@ Kurulum `.venv` klasörünü oluşturur, bağımlılıkların belirlenmiş sür�
 ## Araçlar
 
 - **[Kontrol panelinde](http://127.0.0.1:8765/)** pili, tuşları, tetik basıncını, yönelimi ve ivmeölçer, jiroskop ve manyetometre grafiklerini görebilirsin. Buradan titreşimi deneyebilir ve kürelerin rengini değiştirebilirsin.
-- **[OSC](docs/OSC.md)** her kolun verisini UDP üzerinden `127.0.0.1:9000` adresine gönderir. İlk kolun tetiği için `/move/0/trigger`, ikinci kolun yönelimi için `/move/1/quat` adresini dene.
-- **[TouchDesigner](touchdesigner.py)** için betiği boş bir projede Text DAT içine yapıştırıp bir kez çalıştır. Air Paint aynı portu kullandığından önce bu alıcıyı kapat.
-- **[Python](client.py)** çalışan köprüden veri okur. `.venv\Scripts\python.exe client.py` komutunu çalıştır veya proje klasöründe aynı Python yorumlayıcısıyla aşağıdaki örneği dene.
+- **[OSC](OSC.md)** her kolun verisini UDP üzerinden `127.0.0.1:9000` adresine gönderir. İlk kolun tetiği için `/move/0/trigger`, ikinci kolun yönelimi için `/move/1/quat` adresini dene.
+- **[TouchDesigner](../examples/touchdesigner/touchdesigner.py)** için betiği boş bir projede Text DAT içine yapıştırıp bir kez çalıştır. Air Paint aynı portu kullandığından önce bu alıcıyı kapat.
+- **[Python](../src/bridge/client.py)** çalışan köprüden veri okur. `.venv\Scripts\python.exe -m src.bridge.client` komutunu çalıştır veya proje klasöründe aynı Python yorumlayıcısıyla aşağıdaki örneği dene.
 
 ```python
-from client import state
+from src.bridge.client import state
 
 for wand in state()["devices"]:
     sample = wand.get("data")
@@ -79,7 +74,7 @@ for wand in state()["devices"]:
         print(wand["id"], sample["trigger"], sample.get("quat"))
 ```
 
-Sürekli veri almak için `client.updates()` ile `async for` kullan. Paneli, WebSocket ve OSC bağlantılarını yerel bilgisayarla sınırlı tut.
+Sürekli veri almak için `src.bridge.client.updates()` ile `async for` kullan. Paneli, WebSocket ve OSC bağlantılarını yerel bilgisayarla sınırlı tut.
 
 ## Bilmekte fayda var
 
@@ -93,7 +88,7 @@ Sürekli veri almak için `client.updates()` ile `async for` kullan. Paneli, Web
 Air Paint için PS Eye gerekir. Kamera kapalıyken paneli kullanabilir ve Neon Hat’ı **Yön** modunda oynayabilirsin.
 
 1. PS Eye’ı doğrudan bilgisayara bağla. Aygıt Yöneticisi’ni kontrol et. Denediğimiz kurulumda iPi Soft WinUSB **yalnızca kamera arayüzünde** kullanılıyor (USB `1415:2000`, arayüz `00`). Mikrofon, Bluetooth adaptörü ve diğer USB cihazlarının ayarlarını değiştirme.
-2. Visual Studio 2022 Build Tools ile **C++ ile masaüstü geliştirme** bileşenini ve Windows SDK’yı kur. **x64 Native Tools Command Prompt for VS 2022** içinde proje klasörüne girip `py -3.12 setup.py --eye` komutunu çalıştır. Bu işlem [PS3EYEDriver](https://github.com/zelmon64/PS3EYEDriver/tree/c8d80a6f705c0a40887d60963991fc92c46530be) ve [libusb 1.0.30](https://github.com/libusb/libusb/releases/tag/v1.0.30) ile kamera araçlarını derler.
+2. Visual Studio 2022 Build Tools ile **C++ ile masaüstü geliştirme** bileşenini ve Windows SDK’yı kur. **x64 Native Tools Command Prompt for VS 2022** içinde proje klasörüne girip `.\Setup.cmd --eye` komutunu çalıştır. Bu işlem [PS3EYEDriver](https://github.com/zelmon64/PS3EYEDriver/tree/c8d80a6f705c0a40887d60963991fc92c46530be) ve [libusb 1.0.30](https://github.com/libusb/libusb/releases/tag/v1.0.30) ile kamera araçlarını derler.
 3. Kamerayı ekranın ortasına yakın bir noktada ellerine doğru çevir. Studio’da **PS Eye** düğmesine bas. Önizlemede kürelerin üst üste gelmemesine dikkat et.
 4. Görünen bir kolu seç. Küreyi görüntünün ortasında, **lens ile kürenin merkezi arasında 50 cm** olacak şekilde tut. Alana `50` girip **Calibrate depth** düğmesine bas. İki kol aynı ölçeği kullanır. Lens ayarını değiştirirsen işlemi tekrarla.
 
@@ -108,7 +103,7 @@ Görüntü yoksa kamerayı kullanan diğer uygulamaları kapat, farklı bir doğ
 
 Kol, hareket verilerini Bluetooth üzerinden gönderir. Köprü, yönelimi dört bileşenli bir kuaterniyon (W, X, Y, Z) olarak hesaplar. Yön zamanla kayabilir. Tek bir ışıklı küreden konumu ölçebiliriz ancak kolun kendi ekseninde ne kadar döndüğünü anlayamayız.
 
-Kamera, kürenin görüntüdeki boyutundan derinliği tahmin eder. Küreler örtüşür veya kadrajdan çıkarsa Studio son konumu soluk gösterir. Takip geri geldiğinde yeni konuma yumuşak geçiş yapar. Kendi projelerinde takip kesintilerinin yanlış çizgilere yol açmaması için [konum ve yönelim verisinin geçerliliğini kontrol et](docs/OSC.md).
+Kamera, kürenin görüntüdeki boyutundan derinliği tahmin eder. Küreler örtüşür veya kadrajdan çıkarsa Studio son konumu soluk gösterir. Takip geri geldiğinde yeni konuma yumuşak geçiş yapar. Kendi projelerinde takip kesintilerinin yanlış çizgilere yol açmaması için [konum ve yönelim verisinin geçerliliğini kontrol et](OSC.md).
 
 ## Geliştirme
 
@@ -124,8 +119,8 @@ Web sitesi, etkileşimli kol modeli ve Neon Hat derlemesi için [DESIGN.md](DESI
 
 ## Lisans
 
-Move Studio’nun özgün kodu [MIT](LICENSE) lisanslıdır. Bağımlılıklar kendi lisanslarını korur. Windows çalışma zamanı ve kamera kitaplıkları ayrı indirilir. TouchDesigner’ı [Derivative](https://derivative.ca/) üzerinden edinebilirsin.
+Move Studio’nun özgün kodu [MIT](../LICENSE) lisanslıdır. Bağımlılıklar kendi lisanslarını korur. Windows çalışma zamanı ve kamera kitaplıkları ayrı indirilir. TouchDesigner’ı [Derivative](https://derivative.ca/) üzerinden edinebilirsin.
 
-[Three.js](ui/THREE-LICENSE.txt) · [Stageshow](web/hero/kit/LICENSE) · [React ve paket bildirimleri](www/hero/hero.js.LEGAL.txt) · [Geist](www/fonts/geist-LICENSE.txt) · [Geist Mono](www/fonts/geist-mono-LICENSE.txt)
+[Three.js](../ui/THREE-LICENSE.txt) · [Stageshow](../website/hero/kit/LICENSE) · [React ve paket bildirimleri](../website/public/hero/hero.js.LEGAL.txt) · [Geist](../website/public/fonts/geist-LICENSE.txt) · [Geist Mono](../website/public/fonts/geist-mono-LICENSE.txt)
 
 Bağımsız bir topluluk projesidir. PlayStation ve PlayStation Move, Sony Interactive Entertainment’ın ticari markalarıdır.

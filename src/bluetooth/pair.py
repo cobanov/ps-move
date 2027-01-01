@@ -1,6 +1,8 @@
 """Pair one USB ZCM1 using Sony feature reports and the Windows Bluetooth API.
 Only the address read from this controller can be selected. No device removal.
 """
+from pathlib import Path
+from src import ROOT
 import ctypes as c
 from ctypes import wintypes as w
 import time, sys, uuid, winreg
@@ -182,16 +184,14 @@ def with_radio(h,search):
 
 if __name__=='__main__':
     if '--log' in sys.argv:
-        from pathlib import Path
-        sys.stdout=sys.stderr=open(Path(__file__).with_name('pair.log'),'w',buffering=1)
+        sys.stdout=sys.stderr=open(ROOT/'pair.log','w',buffering=1)
     handle,host = get_radio()
     try:
         print('Radio connectable, discoverable:',bt.BluetoothIsConnectable(handle),bt.BluetoothIsDiscoverable(handle))
         if '--slot' in sys.argv:
             import os,json,hashlib
-            from pathlib import Path
             slot=int(sys.argv[sys.argv.index('--slot')+1])
-            slots=json.loads(Path(__file__).with_name('.slots.json').read_text())
+            slots=json.loads((ROOT/'.slots.json').read_text())
             found=[int(f.stem.replace('_',''),16) for f in (Path(os.environ['APPDATA'])/'.psmoveapi').glob('*.calibration')
                    if slots.get(hashlib.sha256(f.stem.replace('_',':').encode()).hexdigest())==slot]
             if len(found)!=1:
@@ -199,7 +199,7 @@ if __name__=='__main__':
             target=found[0]
         else:
             if '--pair' in sys.argv:
-                from move import Hub
+                from src.core.move import Hub
                 hub=Hub()
                 try:
                     hub.scan()  # Load factory calibration before USB is unplugged.

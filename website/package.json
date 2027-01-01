@@ -2,7 +2,7 @@
   "name": "move-studio-website",
   "private": true,
   "scripts": {
-    "build": "esbuild hero/main.jsx --bundle --minify --outfile=../www/hero/hero.js --legal-comments=linked && node assets.mjs && node arcade.mjs"
+    "build": "esbuild hero/main.jsx --bundle --minify --outfile=public/hero/hero.js --legal-comments=linked && node assets.mjs && node arcade.mjs"
   },
   "dependencies": {
     "@fontsource-variable/geist": "6.0.2",

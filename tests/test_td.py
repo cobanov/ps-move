@@ -23,7 +23,7 @@ class Output:
 
 class TestPoseGate(unittest.TestCase):
     def test_timeout(self):
-        code=(Path(__file__).resolve().parents[1]/'touchdesigner.py').read_text('utf8')
+        code=(Path(__file__).resolve().parents[1]/'examples/touchdesigner/touchdesigner.py').read_text('utf8')
         body=next(n.value.value for n in ast.parse(code).body if isinstance(n,ast.Assign)
                   and isinstance(n.targets[0],ast.Attribute) and n.targets[0].attr=='text')
         context={'absTime':SimpleNamespace(frame=0)}

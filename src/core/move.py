@@ -8,9 +8,9 @@ import tempfile
 from collections import deque
 from pathlib import Path
 import hid
-from tracking import Tracker
+from src import ROOT
+from src.tracking.orientation import Tracker
 
-ROOT = Path(__file__).resolve().parent
 DLL = next((ROOT / 'vendor').rglob('psmoveapi.dll'))
 lib = c.CDLL(str(DLL))
 P, I, B, F = c.c_void_p, c.c_int, c.c_ubyte, c.c_float
@@ -52,7 +52,7 @@ def controller_links():
     Keep offline slots in the index so the following active wand is still opened.
     """
     from functools import cmp_to_key
-    from pair import get_radio, Device, bt, ref
+    from src.bluetooth.pair import get_radio, Device, bt, ref
     devices = [x for x in hid.enumerate(0x054c) if x['product_id'] in (0x03d5,0x0c5e)
                and b'&col01#' in x['path'].lower()]
     def compare(a,b):

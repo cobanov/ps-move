@@ -1,6 +1,6 @@
 import {copyFile, readFile, appendFile} from 'node:fs/promises'
 
-const output = '../www/'
+const output = 'public/'
 for (const face of ['geist', 'geist-mono']) {
   const source = 'node_modules/@fontsource-variable/'+face+'/'
   await copyFile(source+'files/'+face+'-latin-wght-normal.woff2', output+'fonts/'+face+'.woff2')

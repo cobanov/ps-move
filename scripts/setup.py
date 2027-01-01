@@ -1,4 +1,4 @@
-"""Windows bootstrap. Run with py -3.12 setup.py [--eye]."""
+"""Windows bootstrap. Run with Setup.cmd [--eye]."""
 import argparse
 import hashlib
 from pathlib import Path
@@ -9,7 +9,7 @@ import sys
 import tempfile
 import zipfile
 
-ROOT=Path(__file__).resolve().parent
+ROOT=Path(__file__).resolve().parents[1]
 VENDOR=ROOT/'vendor'
 API='psmoveapi-4.0.12-windows-msvc2017-x64'
 REV='c8d80a6f705c0a40887d60963991fc92c46530be'
@@ -46,7 +46,7 @@ def install(tmp,eye):
     lib=tmp/'VS2022/MS64/dll'
     for name in ['eye_stream','eye_check']:
         subprocess.run(['cl.exe','/nologo','/EHsc','/std:c++17','/MD','/O2','/DNOMINMAX',
-                        '/I.','/Iinclude',str(ROOT/(name+'.cpp')),'ps3eye.cpp',
+                        '/I.','/Iinclude',str(ROOT/'native'/'ps-eye'/(name+'.cpp')),'ps3eye.cpp',
                         str(lib/'libusb-1.0.lib'),'/Fe:'+name+'.exe'],cwd=tmp,check=True)
     for f in [tmp/'eye_stream.exe',tmp/'eye_check.exe',lib/'libusb-1.0.dll']:
         shutil.copy2(f,dest)
@@ -59,13 +59,13 @@ if __name__=='__main__':
     if sys.platform!='win32' or struct.calcsize('P')!=8 or sys.version_info[:2]!=(3,12):
         sys.exit('Use Python 3.12 x64 on Windows.')
     if args.eye and not shutil.which('cl.exe'):
-        sys.exit('Run setup.py --eye in an x64 Native Tools Command Prompt for VS 2022.')
+        sys.exit('Run Setup.cmd --eye in an x64 Native Tools Command Prompt for VS 2022.')
     python=ROOT/'.venv/Scripts/python.exe'
     if not python.exists():
         subprocess.run([sys.executable,'-m','venv',str(ROOT/'.venv')],check=True)
     subprocess.run([str(python),'-m','pip','install','-r',str(ROOT/'requirements.txt')],check=True)
     with tempfile.TemporaryDirectory() as temp:
         install(Path(temp),args.eye)
-    subprocess.run([str(python),'-B','-c','import dashboard, move'],cwd=ROOT,check=True)
+    subprocess.run([str(python),'-B','-c','from src.bridge import dashboard; from src.core import move'],cwd=ROOT,check=True)
     print('Ready. Run Start.cmd to launch Move Studio.')
 

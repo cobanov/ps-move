@@ -1,6 +1,5 @@
 """Local PS Eye sphere tracking. Frames remain in RAM. No simulated poses."""
 from collections import deque
-from pathlib import Path
 import math
 import json
 import subprocess
@@ -9,7 +8,8 @@ import time
 import cv2 as cv
 import numpy as np
 
-ROOT=Path(__file__).resolve().parent
+from src import ROOT
+
 EYE=ROOT/'vendor'/'PS3EYEDriver'/'eye_stream.exe'
 PROFILE=ROOT/'.eye.calibration'
 WIDTH,HEIGHT=640,480

@@ -10,12 +10,12 @@ import time
 import unittest
 from unittest.mock import patch, MagicMock
 
-import dashboard
-import move
-import pair
-import optical
-from osc_bridge import Bridge
-from tracking import Tracker, product, IDENTITY
+from src.bridge import dashboard
+from src.core import move
+from src.bluetooth import pair
+from src.tracking import optical
+from src.bridge.osc_bridge import Bridge
+from src.tracking.orientation import Tracker, product, IDENTITY
 
 # Separate measurements from Move 01. Only the numeric fields under test.
 OBS = dict(timestamp=722731.484, uv=[0.4927855133,0.4737685672],
