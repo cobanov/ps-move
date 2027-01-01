@@ -92,6 +92,17 @@ fn run() -> tauri::Result<()> {
     let builder = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| show(app)))
         .plugin(tauri_plugin_autostart::Builder::new().build())
+        .on_window_event(|window, event| {
+            if window.label() == "main"
+                && let tauri::WindowEvent::CloseRequested { api, .. } = event
+            {
+                api.prevent_close();
+                if let Some(webview) = window.get_webview_window("main") {
+                    let _ = webview.eval("window.dispatchEvent(new Event('studio:hide'))");
+                }
+                let _ = window.hide();
+            }
+        })
         .setup(|app| {
             let listener = server::bind()?;
             let stop = Stop::default();
@@ -180,6 +191,9 @@ fn run() -> tauri::Result<()> {
                 "main",
                 WebviewUrl::External("http://127.0.0.1:8765/".parse()?),
             )
+            // WebView2 can pump window messages while the builder is still
+            // initializing. Do not expose the close button before our handler.
+            .visible(false)
             .title("Move Studio")
             .inner_size(1320., 910.)
             .min_inner_size(760., 560.)
@@ -187,14 +201,7 @@ fn run() -> tauri::Result<()> {
                 u.scheme() == "http" && u.host_str() == Some("127.0.0.1") && u.port() == Some(8765)
             })
             .build()?;
-            let hide = win.clone();
-            win.on_window_event(move |event| {
-                if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-                    api.prevent_close();
-                    let _ = hide.eval("window.dispatchEvent(new Event('studio:hide'))");
-                    let _ = hide.hide();
-                }
-            });
+            win.show()?;
             Ok(())
         });
     builder

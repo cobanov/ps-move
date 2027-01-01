@@ -81,10 +81,16 @@ def run(exe):
             raise RuntimeError("Expected an empty runner")
         if WINDOWS:
             hwnd = wait_until(proc, lambda: visible_window(proc.pid), "first window")
+            window_class = ctypes.create_unicode_buffer(128)
+            ctypes.windll.user32.GetClassNameW(hwnd, window_class, len(window_class))
+            print("First window class", window_class.value, flush=True)
+            if window_class.value == "#32770":
+                raise RuntimeError("Received a dialog instead of the dashboard")
             if not ctypes.windll.user32.PostMessageW(hwnd, 0x0010, 0, 0):  # WM_CLOSE
                 raise RuntimeError("Could not close the main window")
             wait_until(proc, lambda: not visible_window(proc.pid), "hide to tray")
             request("/state")
+            print("The bridge is still responding while hidden.", flush=True)
         subprocess.run([exe], **options, timeout=25, check=True)
         if WINDOWS:
             wait_until(proc, lambda: visible_window(proc.pid), "restore on second launch")
