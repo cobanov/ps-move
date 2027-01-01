@@ -23,9 +23,11 @@
 | UI | TypeScript and Vite built. Headless WebKit showed the Mac setup guidance, two panels and six graphs at 1320 × 910, 980 × 720 and 760 × 560. Settings opened and closed. WebSocket access was intercepted before navigation. |
 | Air Paint | A previously saved two-hand drawing survived suspension, reopening and tab changes. Every exported hand matched the source. WebKit decoded a 760 × 505 PNG. The temporary input was removed from the Mac after the check. |
 | Browser and SDK | Four Node tests, preview continuity and Neon Hat checks passed. No WebHID permissions were requested. |
-| Windows regression | The Edge checks passed with the same drawing and a 760 × 504 PNG. All 16 Python tests passed. The Windows installer checks in the earlier report apply to that earlier commit. |
+| Windows regression | The Edge checks passed with the same drawing and a 760 × 504 PNG. All 16 Python tests passed. The [Windows report](windows-0.1.2.md#windows-installer) lists the installer runs for each revision. |
 | Distribution | The [validator](../../scripts/validation/macos_package.sh) checked both app bundles, both extracted ZIPs and both read-only mounted DMGs. Architecture, minimum target, system and packaged library paths, local signatures, executable, privacy strings, bundled assets and SDK exports passed. The disk images were detached. All four SHA-256 values were verified again after transfer to the Windows workspace. |
-| Automation | The manual [desktop workflow](../../.github/workflows/desktop.yml) now separates macOS and Windows jobs. The macOS steps ran locally. No hosted macOS job was dispatched. |
+| Automation | The [desktop workflow](../../.github/workflows/desktop.yml) checks both platforms on the [combined validation branch](https://github.com/cobanov/ps-move/tree/validation/macos-0.1.2). The [Windows job](https://github.com/cobanov/ps-move/actions/runs/53174782364/job/164664792237) passed. See the [hosted macOS job](https://github.com/cobanov/ps-move/actions/runs/53174782364/job/164664792543) for its independent result. |
+
+A fresh checkout of [4f4b3b5](https://github.com/cobanov/ps-move/commit/4f4b3b539d729bf7a4eda3b94d0bd60923ff6ddc) on the Mac mini reproduced the standard build with Node 26.13.0. The USB probe compiled without running. The package validator, ZIP and DMG checksums, formatting, Clippy, 14 Rust tests, four Node tests, WebKit dashboard and Neon Hat checks all passed. This run used no controllers, camera or private drawing. The hashes below identify the original local builds.
 
 ### Local file identities
 

@@ -8,7 +8,7 @@
 
 ## macOS önizlemesi · 1 Ocak 2027
 
-`migration/macos-apple-silicon` dalında [0.1.2 derleme ve test raporu](docs/validation/macos-0.1.2.md) ve [ilk USB kontrolü](docs/validation/macos-zcm1.md). Apple Silicon Mac mini’de 14 Rust ve 4 Node testi, WebKit paneli, eski çizimden iki elli Air Paint kaydı ve iki paketin arşiv kontrolleri geçti. Menü çubuğu, USB akışı, fiziksel donanım ve TouchDesigner için canlı doğrulama bekleniyor. Yerel imza kullanıldı. Developer ID ve noter onayı yok.
+[Windows ve macOS ortak test dalı](https://github.com/cobanov/ps-move/tree/validation/macos-0.1.2) · [GitHub Actions](https://github.com/cobanov/ps-move/actions/runs/53174782364) · [0.1.2 derleme ve test raporu](docs/validation/macos-0.1.2.md) · [İlk USB kontrolü](docs/validation/macos-zcm1.md). Apple Silicon Mac mini’de 14 Rust ve 4 Node testi, WebKit paneli, eski çizimden iki elli Air Paint kaydı ve iki paketin arşiv kontrolleri geçti. Menü çubuğu, USB akışı, fiziksel donanım ve TouchDesigner için canlı doğrulama bekleniyor. Yerel imza kullanıldı. Developer ID ve noter onayı yok.
 
 ## Windows önizlemesi · 1 Ocak 2027
 

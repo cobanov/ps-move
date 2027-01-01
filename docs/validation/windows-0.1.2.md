@@ -14,6 +14,8 @@ Both sphere colours have independent masks. The [Rust detector](../../desktop/cr
 
 [Second hosted run](https://github.com/cobanov/ps-move/actions/runs/53170473974) passed on [1375e4b](https://github.com/cobanov/ps-move/commit/1375e4be9af12c50c6a7d1c8e593996707deca80) with the notices included. It repeated the full sequence, restricted the installed process to Windows system directories on PATH and checked both the preference and a file retention sentinel in Downloads. This verifies retention of an existing file. The Edge test below covers actual drawing data. The macOS job was skipped by design.
 
+[Windows regression on the combined branch](https://github.com/cobanov/ps-move/actions/runs/53174782364/job/164664792237) passed on [4f4b3b5](https://github.com/cobanov/ps-move/commit/4f4b3b539d729bf7a4eda3b94d0bd60923ff6ddc). All 14 Rust tests passed after the shared connection verification changes. The 13 files in the camera-free MSI matched the portable folder and ZIP. The runner repeated the install, upgrade, rollback, retention and uninstall checks. No package was published.
+
 The [installer script](../../scripts/validation/windows_installer.ps1) requires a disposable GitHub-hosted runner. Only 0.1.2 runs with `--check-package`. It checks embedded assets, verifies the SDK digest, loads its DLL and resolves the required exports. It exits before opening any device, rendering a window, reading a profile or binding a port. The older app never launches. The runner already has developer tools and system runtimes. A fresh consumer Windows profile, actual WebView2 launch, hiding and restoring the window, second launch and explicit exit remain separate checks.
 
 ## Local packages
