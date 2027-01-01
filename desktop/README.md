@@ -1,0 +1,50 @@
+# Move Studio · device probe
+
+A developer CLI for the migration from the [existing desktop](../README.md). The installed Studio, browser game, OSC routes and pairing records stay in place. The Rust executable does not embed Python or start a service.
+
+## Read an existing Studio
+
+Run in `desktop/` with stable Rust. The default command reads the local Studio once, waits one second and reads again. It reports the model, slot, transport, trigger and pressed buttons from the second snapshot. The rate comes from advancing frame counters and timestamps within the same session. A missing or changed session stays in the waiting state. USB is preview only.
+
+```powershell
+cargo run --locked -- bridge
+cargo test --locked
+cargo clippy --all-targets --locked -- -D warnings
+```
+
+## Direct Windows x64 check
+
+The first native implementation targets Bluetooth ZCM1. Obtain the SDK using the repository setup or the following PowerShell commands in `desktop/`. Use a clean vendor directory. The binary is excluded from Git. [PS Move API 4.0.12](https://github.com/thp/psmoveapi/releases/tag/4.0.12) supplies the ABI and license text in `COPYING`. Retain its notices and review the bundled dependencies before distribution.
+
+```powershell
+$sdk = 'psmoveapi-4.0.12-windows-msvc2017-x64'
+$archive = Join-Path $env:TEMP "$sdk.zip"
+Invoke-WebRequest "https://github.com/thp/psmoveapi/releases/download/4.0.12/$sdk.zip" -OutFile $archive
+if ((Get-FileHash $archive).Hash -ne '78993822fe76a3f102ca24a66c19c51637e398549081ea6fecc9d6b2c3399236') {
+    throw 'Unexpected SDK archive digest'
+}
+Expand-Archive -LiteralPath $archive -DestinationPath "../vendor/$sdk"
+cargo run --locked -- check
+```
+
+`check` verifies the DLL digest, loads its symbols and initializes local-only access without enumerating devices. The developer binary resolves `vendor/` relative to the source tree at build time. Use `read` only after closing Studio and any browser tab using WebHID. The probe reserves loopback port 8765 to avoid opening the same hardware alongside the default bridge. It cannot detect a custom port or WebHID access.
+
+```powershell
+cargo run --locked -- read 10
+```
+
+Direct mode reports a per-run SDK enumeration index. These indices can change between runs and are independent of the persistent Studio slots. A USB device is identified and released. The native path does not change pairing, LEDs, rumble or calibration. Sequence jumps and repeats use the four-bit report counter and cannot establish an exact count of lost packets. Device output, hotplug and persistent native slot mapping remain future work.
+
+## Capture both IMU samples
+
+Choose a new private absolute path outside the repository. Each row contains the per-run device index, relative poll time in nanoseconds, sequence, button mask, trigger and both calibrated accelerometer and gyro triples, older half first. Before using a capture, check for a successful exit and fresh reports for each expected device. Discard incomplete files. Never publish raw captures.
+
+```powershell
+$file = Join-Path $env:TEMP ("move-" + (Get-Date -Format yyyyMMdd-HHmmss) + ".imu.csv")
+cargo run --locked -- read 62 $file
+if ($LASTEXITCODE) { throw "Capture failed" }
+# Optional offline reference only, using the existing Python/VQF environment
+& ..\.venv\Scripts\python.exe -B ..\scripts\validation\replay_imu.py $file "$file.quat.csv"
+```
+
+The Python reference uses an independent tracker per device and writes WXYZ quaternions. It rejects missing halves. The [OSC baseline](../docs/validation/windows-zcm1.md) measures the bridge at its output and cannot provide the original two-sample input. [macOS testing](../docs/validation/macos-zcm1.md) remains separate.

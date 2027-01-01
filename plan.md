@@ -1,0 +1,234 @@
+# Move Studio geliştirme planı
+
+**Hedef** — Bir veya iki PS3 Move kolunu bilgisayara bağla, hareketi doğrula ve aynı oturumda TouchDesigner’a veri gönder. Oyun oynamak isteyen, bilgisayarıyla önceden eşleşmiş kolunu desteklenen bir tarayıcıda doğrudan kullanabilsin.
+
+**Durum** — Uygulama başladı · 1 Ocak 2027 · Başlangıç sürümü [`dee2937`](https://github.com/cobanov/ps-move/commit/dee2937a676485ad98e798191435db6e6e5a215f). Aşağıdaki kutular yeni mimaride yapılacak işleri gösterir. Sayısal kabul hedefleri öneridir. Ölçülen değerler ayrı test kayıtlarında tutulur.
+
+[Ürün](#ürün) · [Mimari](#mimari) · [Uygulama sırası](#uygulama-sırası) · [Kabul testleri](#kabul-testleri) · [İlk çalışma oturumu](#başlangıç-adımları)
+
+## İlk uygulama oturumu · 1 Ocak 2027
+
+Kod ve ölçüm notları `migration/move-core` dalında, `ps-move-core` çalışma ağacında. Kurulu Studio ve Neon Hat ayrı tutuluyor. Bu dosyadaki yolları uygulama dalında aç.
+
+- **Windows** · `docs/validation/windows-zcm1.md` dosyasında sürüm ve test sonuçları var. Bir kolla kamera kapalı ve açık, iki kolla kamera açık ölçüldü. İki kolda tetik 0–255 aralığını taradı. OSC sayaçlarında boşluk görülmedi. Donanım sıra numarası ayrı ölçülecek.
+- **Mac** · `docs/validation/macos-zcm1.md` dosyasında ana bilgisayar bilgileri ve salt okunur test yer alıyor. Araç derlendi. Mac’te USB üzerinden bağlı ZCM1 olmadığı için özellik raporu ve ilk eşleştirme bekliyor. Windows eşleştirmeleri değişmedi.
+- **Rust** · `desktop/README.md` içindeki `move-probe` aracı mevcut Studio üzerinden iki kolu ayırt etti. Doğrudan okumada USB önizlemesi, kütüphane doğrulaması ve Studio açıkken ikinci okuyucunun engellenmesi sınandı. Doğrudan Bluetooth verisi henüz doğrulanmadı.
+- **Sıradaki ölçümler** · İki kolla kamera kapalı kaydı al. Studio kullanılmıyorken `read` ile gerçek Bluetooth sıra numaralarını ve iki IMU örneğini kaydet. Aynı veriyi `scripts/validation/replay_imu.py` ile işle. Eşzamanlı tuş, yeniden bağlantı ve Mac testleri tamamlanmadan bunları desteklenmiş sayma.
+
+
+## Ürün
+
+| Kullanıcı | İlk başarılı deneyim | Gerekenler |
+| --- | --- | --- |
+| Oyuncu | Sitede **Kol bağla** ile bir kılıcı hareket ettirir. İkinci kolu ekleyince diğer kılıç da hareket eder. | İşletim sistemiyle eşleşmiş kol, uyumlu masaüstü tarayıcısı, WebHID izni |
+| TouchDesigner kullanıcısı | Studio’da PS’ye basar. OSC In CHOP içinde iki kolun tetik değerlerini ayrı ayrı görür. Pencereyi kapatsa da veri akışı sürer. | Move Studio, TouchDesigner. Yönelim ve tuşlar için kamera gerekmez. |
+| Sanatçı | PS Eye’ı açar, bir kez ölçek ölçer ve iki eliyle havada çizim yapar. | Desteklenen kamera kurulumu ve Air Paint |
+| Geliştirici | Python veya TypeScript ile çalışan Studio’ya bağlanır. Kolu yeniden açmadan hareketi okur. | Yerel WebSocket istemcisi veya OSC alıcısı |
+
+### Sürüm sınırları
+
+- **İlk masaüstü beta** — Windows 11 x64, bir veya iki ZCM1, Bluetooth girişleri, kalibre edilmiş yönelim, RGB, titreşim, panel, OSC ve yerel WebSocket. Kamerasız kurulumda Python, Node.js, Rust, derleyici ve terminal gerekmemeli.
+- **macOS beta** — İlk hedef Apple Silicon. Yalnızca gerçek cihazla geçtiği gösterilen model, işletim sistemi ve kol sayısı ilan edilecek. İlk sürüm için Windows ve macOS ayrı ayrı yayınlanabilir.
+- **Özellik eşitliği** — PS Eye, optik konum, Air Paint, kayıtlar ve eski istemciler doğrulandıktan sonra Python masaüstü sürümünün yerini alacak.
+- **Sonra değerlendir** — ZCM2, Intel Mac, çoklu kamera, Kinect, ağ üzerinden başka bilgisayara aktarım, otomatik güncelleme ve ortak WASM modülü. Her biri için ayrı gerekçe ve test gerekiyor.
+- **Kapsam dışında** — Neon Hat’ın oynanış ve görsel değişiklikleri ayrı dalda sürüyor. Bu çalışma yalnızca giriş uyumluluğunu ve dağıtımı kapsıyor.
+
+## Mimari
+
+```text
+USB / Bluetooth ──► İşletim sistemine özgü bağlantı ──► Rust cihaz yöneticisi
+                                                            │
+PS Eye (isteğe bağlı) ──► Optik gözlem ───────────────────────┤
+                                                            ▼
+                                      Zaman damgalı kol verisi + geçerlilik
+                                         ├── Tauri IPC ─► React / TypeScript / Three.js
+                                         ├── OSC UDP ───► TouchDesigner
+                                         └── WebSocket ─► Yerel istemciler ve Air Paint
+
+Eşleşmiş kol ──► Tarayıcı izni ──► WebHID ──► TypeScript giriş katmanı ──► Neon Hat
+```
+
+**Karar** — Yerel donanım ve veri işleme için Rust, masaüstü kabuğu için Tauri 2, arayüz için React ve TypeScript. Mevcut Three.js modelleri ve tarayıcıdaki WebHID deneyimi korunacak. İlk prototipte mevcut PS Move API ve VQF kodları ince bir Rust arayüzü üzerinden kullanılacak. Aynı işi yapan ikinci bir Go servisi eklenmeyecek.
+
+**Cihaz sahipliği** — Masaüstünde her fiziksel kolu tek bir bileşen açacak. Panel, OSC ve SDK aynı işlenmiş veriyi alacak. Pencere kapanınca uygulama tepside kalabilecek. **Çıkış** cihazları bırakacak. Sürekli çalışan bir sistem servisi gerekmiyor.
+
+**Tarayıcı sınırı** — Genel site varsayılan olarak WebHID ile doğrudan çalışacak. Yerel sunucuyu otomatik aramayacak. Masaüstü ile tarayıcı aynı anda erişemezse kullanıcıya hangi uygulamada cihazı serbest bırakacağını göstereceğiz. Aynı anda oyun ve OSC isteyen kullanıcı için önce Studio içinden yerel oyun yolunu doğrulayacağız.
+
+**Python sınırı** — Ürün kurulumu Python gerektirmeyecek. İsteğe bağlı Python istemcisi ve TouchDesigner’ın kendi Python ortamı desteklenebilir. Air Paint’in bağımsız sürümü ayrıca taşınmadan tüm örneklerin Python bağımsız olduğu söylenmeyecek.
+
+### Kodun taşınacağı yerler
+
+Aşağıdaki hedefler önerilen dizinlerdir. Mevcut kaynaklar aşama aşama taşınacak. Rust çalışma alanı ve Tauri yapılandırması `desktop/` altında kalacak.
+
+| Bugünkü kaynak | Hedef | Korunacak davranış |
+| --- | --- | --- |
+| [Cihazlar](src/core/move.py) ve [eşleştirme](src/bluetooth/pair.py) | `desktop/crates/move-device/` | USB ve Bluetooth ayrımı, iki sabit kimlik, pil, ışık, titreşim, yeniden bağlanma |
+| [Yönelim](src/tracking/orientation.py) | `desktop/crates/move-motion/` | VQF, eksen dönüşümü, sapma düzeltmesi, iki merkezleme biçimi |
+| [Optik takip](src/tracking/optical.py) ve [kamera yardımcıları](native/ps-eye/) | `desktop/crates/move-optical/` ve mevcut C++ araçları | İki küre, ölçek, görünürlük, veri yaşı |
+| [Yerel sunucu](src/bridge/dashboard.py) ve [OSC](src/bridge/osc_bridge.py) | `desktop/crates/move-bridge/` | Eski uç noktalar, mesaj biçimi, hız ve bağlantı kaybı |
+| [Studio arayüzü](ui/) | `desktop/src-tauri/` ve `desktop/frontend/` | Sabit panel, modeller, grafikler, kamera ve kontroller |
+| [WebHID](games/neon-hat/webhid.js) ve [rapor çözücü](games/neon-hat/move-input.js) | Önce mevcut oyun, sonra `sdk/typescript/` | Tarayıcı izni, iki bağımsız kol, ilk harekette önizleme |
+| [Python istemcisi](src/bridge/client.py) ve [örnekler](examples/) | `sdk/python/` ve `examples/` | Mevcut kullanıcı kodu, Air Paint kayıtları ve TouchDesigner ağı |
+
+## Uygulama sırası
+
+| Aşama | Başlatma koşulu | Karar vermek için gereken kanıt |
+| --- | --- | --- |
+| 0–1 · Referans ve macOS | Mevcut Windows sürümü çalışıyor | Windows ölçümleri, Mac’te doğrudan bağlantı deneyi ve model bazlı sonuç |
+| 2–3 · Rust prototipi | Referans kayıtları hazır | İki koldan bağımsız gerçek rapor, çıktı ve yönelim karşılaştırması |
+| 4 · Yerel bağlantılar | Rust veri biçimi sabit | Mevcut TouchDesigner ve Python istemcileriyle uyumluluk |
+| 5 · Masaüstü beta | Yerel bağlantılar çalışıyor | Temiz makinede kurulabilen, kamerasız çalışan paket |
+| 6–7 · Tarayıcı ve optik | Ortak alanlar tanımlı | WebHID bağımsız çalışıyor. Kamera kaybında hatalı konum üretilmiyor. |
+| 8 · Dağıtım ve geçiş | İlgili platformun kabul testleri tamam | İmzalı paket, geri dönüş deneyi ve belgelenmiş destek tablosu |
+
+### 0. Çalışan sürümü referans al
+
+- [x] Mevcut Windows kurulumunu, kullanıcı ayarlarını ve kalibrasyonları koru. Rust denemelerini ayrı çalışma alanında yap. Aynı kola iki masaüstü okuyucuyu birden bağlama.
+- [x] [Mevcut testleri](README.md#development) çalıştır. Sürüm kimliğini, işletim sistemini, Bluetooth adaptör modelini, kol modelini ve kamera durumunu kaydet.
+- [ ] Bir kolla, ardından iki kolla en az 60 saniye veri topla. Kol başına rapor hızı, raporlar arası sürelerin ortancası ve 95. yüzdeliği, sıra boşlukları, CPU ve bellek kullanımını kaydet. Ölçümü kamera kapalı ve açıkken ayır.
+- [ ] Durgunluk, üç eksende dönüş, masaya bırakıp geri alma, tetik taraması, aynı anda tuş basımı, kısa takip kaybı ve yeniden bağlantı için gerçek ölçüm kayıtları hazırla.
+- [x] Test kayıtlarından Bluetooth adreslerini, seri numaralarını, kişisel dosya yollarını ve kamera görüntülerini çıkar. Mevcut [hareket testlerini](tests/test_power.py) ve [takip gözlemlerini](tests/preview-observations.json) yeniden kullan.
+
+**Bittiğinde** aynı fiziksel rapor dizisi eski ve yeni hesaplamalara verilebilmeli. Kayıt oynatma sonuçları ile canlı donanım sonuçları ayrı raporlanmalı.
+
+### 1. macOS ve ZCM1 için ilk bağlantıyı doğrula
+
+**En büyük belirsizlik** modern macOS’ta PS3 nesli ZCM1’in ilk Bluetooth bağlantısı. [PS Move API #457](https://github.com/thp/psmoveapi/issues/457) otomatik eşleştirme sorununu izliyor. [#527’deki deneme](https://github.com/thp/psmoveapi/pull/527) ZCM2’de kullanıcı onayıyla bağlantı bildirmiş, ZCM1’de PIN ekranı görülmüş. İki modeli ayrı değerlendir.
+
+- [ ] Apple Silicon Mac’in macOS sürümünü, mimarisini ve Bluetooth donanımını kaydet. Önce tek şarjlı ZCM1 ve doğrulanmış bir Mini-USB veri kablosu kullan.
+- [ ] İlk denemede yalnızca USB algılamayı, cihaz modelini ve erişilebilir özellik raporlarını oku. Kolun eşleştiği bilgisayarı değiştirmeden bu aşamayı tamamla.
+- [ ] Eşleştirme yazımı öncesinde kullanıcıya o kolun Windows’a dönmek için yeniden eşleştirme gerektireceğini açıkla. Diğer kolu Windows’ta referans olarak bırak.
+- [ ] [PS Move API eşleştirme akışını](https://psmoveapi.readthedocs.io/en/latest/pairing.html) dene. USB’ye yazma, adresi geri okuma, kabloyu çıkarma, PS’ye basma, macOS izni ve ilk canlı HID raporunu ayrı ayrı kaydet.
+- [ ] PIN ekranı veya bağlantı reddi çıkarsa son başarılı adımı kaydet. Sistem Bluetooth veritabanını düzenleme, güvenlik ayarlarını kapatma veya diğer eşleşmeleri silme.
+- [ ] Başarılıysa tuş, tetik, hareket, renk ve titreşimi doğrula. Kapatıp açma, uyku sonrası bağlantı ve bilgisayarı yeniden başlatma denemelerini yap. Sonra ikinci kolla eşzamanlı raporları kontrol et.
+- [ ] Deneme bitince kullanıcının tercih ettiği ana bilgisayarda yeniden bağlantıyı doğrula. Cihaz adresi içermeyen bir uyumluluk tablosu hazırla.
+
+**Karar** — Tek kolla başarı yalnızca tek kol desteğine kanıt olur. İlk eşleştirme başarısızsa macOS için doğrudan ZCM1 desteğini deneysel tut. Windows geliştirmesine devam et. Gerekirse başka bir bilgisayardan Mac’teki TouchDesigner’a veri göndermeyi ayrı ve açıkça etkinleştirilen bir seçenek olarak araştır.
+
+### 2. Rust ile tek ve çift kol prototipi
+
+- [x] `desktop/` altında Cargo çalışma alanı oluştur. İlk çıktı geliştiriciye yönelik bir komut satırı aracı olsun. Henüz arayüz veya paketleyici ekleme.
+- [ ] [PS Move API 4.0.12](https://github.com/thp/psmoveapi/releases/tag/4.0.12) ile gerekli C çağrılarını izole et. Sürüm, mimari, dosya bütünlüğü, yeniden dağıtım izni ve cihaz tutamaçlarının hata halinde bırakıldığını doğrula. HIDAPI’yi yalnızca gereken düşük seviyeli işlemlerde kullan.
+- [ ] Algılama, açma, rapor okuma, çıkış gönderme ve kapatma işlemlerini tek cihaz yöneticisinde topla. Windows ve macOS eşleştirme kodunu ortak hareket hesabından ayır.
+- [ ] Windows’ta mevcut USB doğrulamasını, HID hizmeti kontrolünü ve yeniden bağlanmayı koru. Birden fazla adaptör veya belirsiz hedef varsa otomatik yazma yapma. Geçici radyo ayarlarını hata ve iptal durumunda da geri yükle.
+- [ ] Yükseltilmiş yetkiyi yalnızca gerçekten gereken eşleştirme adımında iste. Normal paneli yönetici olarak çalıştırma. Ayrı bir eşleştirme programı indirtme.
+- [ ] Kullanılabilirlik durumlarını ayır. USB önizlemesi, Bluetooth bağlı ama rapor bekliyor, canlı veri, ışık tasarrufu, bağlantı kaybı ve yeniden bağlantı kullanıcıya farklı görünmeli.
+- [ ] Kol numarasını fiziksel cihazla ilişkilendir. Sağ ve sol görünümü değiştirmek OSC numarasını değiştirmemeli. Bir kolu kapatmak diğerinin veri akışını durdurmamalı.
+- [ ] Tuşları, 0–255 tetiği, pil bantlarını, şarj durumunu, ham ve kalibre sensörleri karşılaştır. RGB seçimini ve 350 ms titreşimi cihaz üzerinde kullanıcıyla doğrula. Çıkışta motoru durdur ve tutamaçları bırak.
+
+**Bittiğinde** iki kolun her biri bağımsız okunabilmeli. Beş kapatıp açma denemesinde kol numaraları korunmalı. USB bağlıyken giriş yoksa canlı veri gösterilmemeli.
+
+### 3. Yönelim ve güç davranışını taşı
+
+- [ ] [VQF’nin C++ uygulamasını](https://vqf.readthedocs.io/en/latest/) mevcut parametrelerle Rust’tan çağır. İlk sürümde aynı filtreyi kullanarak dil değişiminin etkisini filtre değişiminden ayır.
+- [ ] Her ZCM1 raporundaki iki hareket örneğini zaman sırasıyla işle. Gerçek rapor hızını, eksen dönüşümlerini ve birimleri koru. Kayıp ve yinelenen raporları işaretle. Bağlantı yenilendiğinde önceki oturumun zamanını kullanma.
+- [ ] Durgunlukta jiroskop sıfır kaymasını öğren. Yavaş dönüş ve titreşim sırasında yanlış durağanlık algısını test et. Manyetometre verisini sun, yeni bir manyetik yön düzeltmesini ayrıca doğrulamadan etkinleştirme.
+- [ ] **Recenter** yalnızca yatay yönü sıfırlasın. **Full** o anki eğimi de dik kabul etsin. Start + Select’i 0,7 saniye tutma kısayolunu ve iki kolun bağımsız referanslarını koru.
+- [ ] Aynı kayıtta iki yönelim arasındaki açıyı normalize edilmiş kuaterniyonlarla ölç. `q` ve `−q` aynı dönüşü ifade eder. Karşılaştırmada `2 × acos(clamp(abs(dot(q1, q2)), 0, 1))` kullan ve sonucu dereceye çevir.
+- [ ] **Idle light** yalnızca küreyi söndürsün. Masaya hafif dokunmak ışığı uyandırmasın. Kolu kaldırmak veya tuşa basmak uyandırsın. Bluetooth raporları sürdüğü sürece bu durumu cihazın kapandığı şeklinde etiketleme.
+
+**Bittiğinde** aynı kayıt üzerinde ısınma sonrasındaki açısal farkın 95. yüzdeliği için başlangıç hedefi 1° veya altı. Ayrıca beş dakikalık fiziksel durgunluk ve masadan geri alma testini eski sürümle kıyasla. Yazılımlar arası farkı gerçek dünya doğruluğu olarak sunma.
+
+### 4. TouchDesigner ve yerel istemcileri bağla
+
+Bu aşamayı görsel arayüzden önce tamamla. İlk uçtan uca örnek, sol tetikle bir şeklin boyutunu ve sağ tetikle rengini değiştiren bir TouchDesigner ağı olsun.
+
+| Arayüz | Korunacak sözleşme |
+| --- | --- |
+| OSC | UDP `127.0.0.1:9000`, `/move/0/` ve `/move/1/`, kol başına raporla ilişkili paket |
+| Hareket | `quat` sırası W X Y Z, ivme g, açısal hız rad/s. Kalibrasyon yoksa ham alanlar ayrı. |
+| Konum | Metre cinsinden X sağa, Y yukarı, Z kameradan uzağa. `pose` sırası X Y Z W X Y Z. |
+| Tetik | OSC `trigger` 0–1, `trigger_raw` 0–255. Mevcut WebSocket örneğindeki `trigger` 0–255 kalır. |
+| Yerel veri | `http://127.0.0.1:8765/state` ve `ws://127.0.0.1:8765/ws`. Mevcut alanları, oturum ve kare numaralarını koru. |
+| Komutlar | `color`, `pulse`, `center`, `eye`, `calibrate`, `resetScale`, `exposure`, `idleDelay`. İstek kimliğiyle başarı veya hata yanıtı dön. |
+
+- [ ] [OSC sözleşmesini](docs/OSC.md) otomatik karşılaştır. Aynı gerçek rapor için Python ve Rust çıkışlarındaki adresleri, veri türlerini, dizilimi ve değerleri kontrol et. Sürüm bilgisini geriye uyumlu ekle.
+- [ ] [TouchDesigner alıcısını](examples/touchdesigner/touchdesigner.py) değişiklik yapmadan çalıştır. İlk testte `/move/0/trigger` ve `/move/1/trigger` kanallarını bağımsız gözle. [OSC In CHOP](https://derivative.ca/UserGuide/OSC_In_CHOP) ile Air Paint’in aynı portu birlikte açmasını önle.
+- [ ] Geçerli birleşik konum için aynı pakette `connected = 1`, `pose_valid = 1` ve `pose_frame = frame` koşullarını ara. Bağlantı kaybında geçerliliği sıfırla. Alıcıda zaman aşımını koru.
+- [ ] Yavaş tüketicinin sensör okumasını geciktirmemesi için istemci kuyruklarını sınırla. Eski ekran güncellemeleri elenebilir. Tek seferlik tuş olaylarını ve komut yanıtlarını kaybetme.
+- [ ] Varsayılan dinleme adresi yalnızca geri döngü arayüzü olsun. Host ve Origin denetimini koru. Uzak sayfalara, kamera görüntülerine veya cihaz yazma komutlarına genel izin verme. Port kullanımda ise çalışan örneği tanı veya açık hata göster.
+- [ ] [Python istemcisinin](src/bridge/client.py) `state()`, `updates()` ve `command()` çağrılarını doğrula. TypeScript istemcisinden bağlantı, abonelik, yeniden bağlantı ve temiz kapanışı dene.
+
+**Bittiğinde** iki kol bir saat boyunca Studio ve TouchDesigner’a eşzamanlı veri gönderebilmeli. Bağlantı kesilince eski değerler geçerli kabul edilmemeli. Tek kolun yeniden bağlanması diğerinin çizgisini kesmemeli.
+
+### 5. Tauri masaüstü uygulamasını çıkar
+
+- [ ] [Tauri 2](https://v2.tauri.app/concept/architecture/) ile paketlenmiş yerel arayüz oluştur. React ve TypeScript’e ekran ekran geç. Önce mevcut [3B modeli](ui/zcm1.js), grafik davranışını ve koyu, sade yerleşimi koru.
+- [ ] İlk açılışta kullanıcıya **Kol bağla** ve **Zaten eşleştirdim** seçeneklerini göster. USB veri kablosu, tek kol seçimi, PS tuşu, canlı Hz ve tetik kontrolüyle ilerle. İkinci kol isteğe bağlı olsun.
+- [ ] Panelde her kolun yönelimi, bağlantısı, pil bandı, Hz değeri, tuşları ve tetiği görünsün. Küre rengi, titreşim, kalibrasyon ve ışık tasarrufu ayarları erişilebilir kalsın.
+- [ ] Kamera kapalıyken ortadaki alanın boyutu sabit kalsın. Kamera açılmadıysa görüntü talep etme. Kamera zorunluluğu yalnızca optik özelliklerde gösterilsin.
+- [ ] Pencereyi kapatma ile **Çıkış** davranışlarını ayır. Windows sistem tepsisi ve macOS menü çubuğundan durumu göster. Arka planda gereksiz 3B çizimi durdur, etkin OSC akışını sürdür. Oturum açılışında başlatma isteğe bağlı olsun.
+- [ ] Kullanıcı ayarlarını işletim sisteminin uygulama verisi klasörüne taşı. Eski `.slots.json`, `.idle.json` ve `.eye.calibration` dosyalarını kullanıcı seçimiyle kopyala. Bozuk dosyayı veya eski profili ezme. Yeni bilgisayarda Bluetooth eşleşmesini ayrıca doğrula.
+- [ ] Çalışan uygulamanın yalnızca bir örneği cihazlara sahip olsun. İkinci başlatma mevcut pencereyi öne getirsin. Kapanışta kamera, titreşim, soketler ve cihazlar serbest kalsın.
+
+**Bittiğinde** temiz Windows makinesinde kullanıcı paketi açıp bir kolu eşleştirebilmeli, bir tetik değerini TouchDesigner’da görebilmeli ve pencereyi kapattıktan sonra veri almaya devam edebilmeli. Bu deneme sırasında Python, terminal veya geliştirme aracı kurulmayacak.
+
+### 6. Tarayıcı oyununu ve SDK’yı bağımsız tut
+
+- [ ] [Neon Hat](https://psmove.cobanov.dev/play/) mevcut [WebHID](https://developer.chrome.com/docs/capabilities/hid) akışını Studio kapalıyken de korusun. Tarayıcı ve cihaz desteğini kontrol et. İlk Bluetooth eşleştirmesini tamamlamamış kişiyi uygun rehbere yönlendir.
+- [ ] İlk kol bağlanınca canlı önizleme açılsın. İkinci kol bağımsız katılsın. Hazırlık, merkezleme ve puanlama kendi durumlarını korusun. Kayıp kolda hayalet hareket veya tuş olayı üretme.
+- [ ] Paylaşılan TypeScript giriş tanımına veri kaynağı, model, kalibrasyon, yetenekler, zaman, geçerlilik ve bağlantı durumunu ekle. Doğrudan WebHID ile yerel köprünün sunduğu verileri ayrı belirt. Desteklenmeyen bir komuta açık hata döndür.
+- [ ] RGB ve titreşimin doğrudan tarayıcıdan yazılmasını iki farklı fiziksel kolda dene. WebHID erişimi tek başına çıktı desteğine kanıt sayılmayacak.
+- [ ] Masaüstüyle tarayıcının aynı anda bağlantısını Windows ve macOS’ta ayrı değerlendir. Cihaz erişimi çakışırsa diğer bağlantıyı izinsiz kapatma.
+- [ ] WASM kararını gerçek ölçümle ver. Mevcut JavaScript filtresini ve ortak hesaplama modülünü aynı hareket kaydıyla karşılaştır. Doğruluk veya bakım avantajı gösterilemezse ek derleme zinciri kurma.
+
+**Bittiğinde** yalnızca tarayıcıyla oynama ve yalnızca Studio ile TouchDesigner kullanma birbirinden bağımsız çalışmalı. Oyun dalındaki değişiklikler kendi testleriyle birleştirilmeli.
+
+### 7. PS Eye ve Air Paint özelliklerini taşı
+
+- [ ] Kamera sürecini ayrı tut. Önce mevcut [C++ yardımcıları](native/ps-eye/) ve kayıtlı gözlemlerle uyumluluğu ölç. macOS’ta kamera erişimi ve paketlenmiş yardımcıyı ayrıca doğrula. Kamera açılmazsa yönelim ve OSC devam etsin.
+- [ ] Optik takip için Rust üzerinden OpenCV kullanımını dene. Paket boyutunu, derleme desteğini, işlemci yükünü ve ölçüm gecikmesini kaydet. Çalışan C++ katkısını yalnızca gerekçesi varsa değiştir.
+- [ ] Önizleme, pozlama, iki renkli küre takibi ve ortak derinlik ölçeğini taşı. Lens ile küre merkezi arasında 50 cm kullanarak ayarla. 75 ve 100 cm’de tekrar ölç. Her mesafedeki hatayı ayrı bildir.
+- [ ] Optik gözlem için mevcut 100 ms tazelik sınırını koru. Kısa kayıpta arayüz son konumu soluk göstersin ve geri dönüşü yumuşatsın. Ölçüm geçersizken OSC’ye geçerli konum yazma.
+- [ ] [Air Paint](examples/air-paint/README.md) için iki tetikle aynı anda çizim, el bazında geri alma ve temizleme, yörüngede dönüş, PNG ve JSON kaydını doğrula. 150 ms zaman aşımını koru. Kayıp sonrası yeni çizgi başlat.
+- [ ] Bağımsız tuvali TypeScript ve Three.js ile Studio’ya taşı. Mevcut JSON kayıtlarını yeniden açmayı dene. TouchDesigner projesi kendi Python ortamında çalışmaya devam edebilsin. Eski bağımsız aracı eşdeğer sonuç alınana kadar sakla.
+
+**Bittiğinde** kısa örtme, bir saniyelik kayıp, iki kürenin kesişmesi ve kamera bağlantısının kesilmesi ayrı ayrı denenmeli. Eski ve yeni konum arasında istenmeyen çizgi oluşmamalı. Her iki elin basınçlı noktaları kaydedilen dosyada bulunmalı.
+
+### 8. Paketle, doğrula ve aşamalı geç
+
+- [ ] [Dağıtım sürecini](https://v2.tauri.app/distribute/) Windows x64 için imzalı MSI, doğrulanan macOS mimarileri için imzalı ve noter onaylı uygulama içeren DMG üretecek şekilde hazırla. İlk kurulum ile sonraki çevrimdışı kullanımı ayrı test et.
+- [ ] PS Move API, HIDAPI, VQF, kamera araçları, OpenCV, libusb, WebView ve arayüz bağımlılıkları için sürüm, lisans, mimari ve dağıtım koşullarını kaydet. Ürün paketinde Python yorumlayıcısı, pip, sanal ortam veya kullanıcıya ait kayıt bulunmadığını kontrol et.
+- [ ] Derleme işlerini Windows ve macOS için ayır. Rust biçimlendirme, Clippy, birim testleri, TypeScript tür kontrolü, tarayıcı derlemesi, sözleşme testleri ve paket açılış kontrolünü otomatikleştir. Fiziksel cihaz testlerini ayrı raporla.
+- [ ] İmzalama anahtarlarını depo dışında tut. Paket sürümünü, sağlama toplamını, desteklenen donanımı ve bilinen sorunları yayın notlarına ekle. Otomatik güncelleme açılmadan önce imza doğrulamasını ve başarısız güncellemeyi test et.
+- [ ] İngilizce ve [Türkçe kılavuzları](docs/README.tr.md), [OSC belgesini](docs/OSC.md), [Air Paint kurulumunu](examples/air-paint/README.md) ve web sitesini aynı sürümle güncelle. **Tarayıcıda oyna** ve **Move Studio’yu indir** akışlarını ayrı tut.
+- [ ] Önce sınırlı bir beta yayınla. Yükseltme, kaldırma, önceki sürüme dönme ve ayarların korunması denemelerinden sonra indirme bağlantısını değiştir. Desteklenmeyen Mac yapılandırmasını indirme ekranında açıkça belirt.
+
+**Geri dönüş** — Taşımadan önce çalışan Python sürümünün kaynak kimliğini, bağımlılıklarını ve başlatıcılarını koru. Sorunda yeni uygulamadan tamamen çık, cihazların ve 8765 portunun bırakıldığını doğrula, ardından önceki kurulumdaki `Start.cmd` ile aç. İki sürümü aynı ayar dosyasına yazdırma. Ana bilgisayar değişmişse Bluetooth eşleştirmesini ayrıca geri al. Yeni sürüm tüm gerekli kabul testlerini geçene kadar eski kurulum yolunu kaldırma.
+
+## Kabul testleri
+
+Sonuçlar için **geçti**, **kaldı**, **engelli** veya **denenmedi** kullan. Donanım görülmediyse doğrulanmış sayma. Her kayıt sürüm kimliği, platform, cihaz modeli, kol sayısı, adımlar, ölçüm ve gözlenen sonucu içersin. Sürüme özel sonuçları `docs/validation/` altında tut. Ham kişisel kayıtları depoya ekleme.
+
+| Kimlik | Deneme | Geçiş koşulu |
+| --- | --- | --- |
+| BT-01 | Temiz sistemde USB ile ilk eşleştirme | PS’ye basınca USB çıkarılmış halde gerçek sensör ve tuş raporu gelir. Diğer Bluetooth cihazları çalışır. |
+| BT-02 | İki kol, beş yeniden bağlantı ve uyku sonrası dönüş | Kimlikler korunur. Bir kolun kaybında diğeri kesilmez. |
+| IO-01 | Her iki kolda tuşlar, tetik, pil, RGB ve titreşim | Dokuz dijital giriş, analog aralık, pil bandı ve fiziksel çıktılar ayrı ayrı doğrulanır. |
+| IMU-01 | Durgunluk, hızlı dönüş, yavaş dönüş ve iki merkezleme biçimi | Yön ve eksenler doğru. Kayıt karşılaştırması ve fiziksel sapma ölçümleri raporlanır. |
+| PWR-01 | Masaya hafif dokunma, kaldırma, tuşa basma | Işık gereksiz uyanmaz. Gerçek kullanımda geri gelir. Güç tüketimi ölçülmeden pil ömrü iddiası yapılmaz. |
+| OSC-01 | İki kol, bir saat, pencere kapalı, TouchDesigner açık | İki ayrı akış sürer. Yeniden bağlanınca eski poz geçerli kalmaz. Sürekli bellek artışı veya kilitlenme görülmez. |
+| WEB-01 | Studio kapalıyken eşleşmiş kolla tarayıcıdan oyun | İzin, canlı önizleme, hazırlık, gerçek isabet, bağlantı kesme ve yeniden bağlanma çalışır. |
+| CAM-01 | 50 cm ayar, farklı mesafeler, kısa ve uzun örtme | Ölçüm hatası kaydedilir. Kayıpta geçerlilik düşer. Yalnızca ekrandaki geçiş yumuşatılır. |
+| ART-01 | İki elle çizim ve kayıt | PNG okunur. JSON’da iki elin konumları ve basınçları vardır. Takip kaybında çizgi atlamaz. |
+| PKG-01 | Temiz kurulum, yükseltme, kaldırma ve geri dönüş | Geliştirme araçları olmadan çalışır. Kullanıcı ayarları ve çizimler korunur. |
+
+**Yayın kararı** — Her işletim sistemi için ayrı tablo doldur. Kamerasız beta için BT, IO, IMU, PWR, OSC ve PKG satırları geçmeli. Tarayıcı oyunu için WEB, optik çizim için CAM ve ART sonuçlarını ayrıca göster. Başarısız bir özelliği o platformun destek listesine ekleme.
+
+### Mevcut sürümü kontrol etme
+
+Windows’ta mevcut proje kökünde, kurulum tamamlandıktan sonra çalıştır. Bu kontroller cihaz eşleştirmez. Sonuçları yeni Rust testleriyle birlikte sakla.
+
+```powershell
+.venv\Scripts\python.exe -B -m unittest discover -s tests
+node tests/games.mjs
+node tests/test-preview.mjs
+```
+
+## Başlangıç adımları
+
+1. Windows referans sürümünü ve test sonuçlarını kaydet. Hangi kolun Mac denemesine ayrılacağını belirle.
+2. Mac’te işletim sistemi sürümünü ve USB üzerinden ZCM1 algılamayı salt okunur olarak doğrula.
+3. Kullanıcı hazır olduğunda tek kolla eşleştirme ve yeniden bağlantıyı dene. Başarıyı kablosuz tuş ve hareket verisiyle kanıtla.
+4. Sonucu `docs/validation/macos-zcm1.md` içinde belgele. Mac kapsamını belirle ve gerekiyorsa kolu Windows’a geri bağla.
+5. Sonraki geliştirme işi olarak Rust prototipini aç. İlk teslimde tek kolun modelini, bağlantı türünü, rapor hızını, tetiğini ve tuşlarını göstermek yeterli. Tauri’ye geçmeden önce ikinci kol ve çıkış testlerini tamamla.
