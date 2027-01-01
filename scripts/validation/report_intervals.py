@@ -1,5 +1,6 @@
 """Measure a native CSV without hardware access, identifiers or inferred sensor data."""
 import argparse
+from bisect import bisect_right
 from collections import Counter, defaultdict
 import csv
 from math import ceil
@@ -39,7 +40,6 @@ def summarize(path):
                 continue
             # Count only fully covered gaps in the shared observation period.
             eligible = [(a, b) for a, b in spans if stream[0][0] <= a and stream[-1][0] >= b]
-            from bisect import bisect_right
             times = [t for t, _ in stream]
             during = sum(times[bisect_right(times, a)] < b for a, b in eligible)
             print(f"device {other} delivered during {during}/{len(eligible)} of device {device}'s jumps")

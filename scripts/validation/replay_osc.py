@@ -28,6 +28,10 @@ def records(path):
     with gzip.open(path, "rt", encoding="utf8") as src:
         for line in src:
             row = json.loads(line)
+            if "pose_frame" in row or "pose" in row:
+                if (not row["pose_valid"] or row.get("pose_frame") != row["frame"]
+                        or row.get("pose") != row["position"] + row["quat"]):
+                    raise ValueError("Recorded pose does not match its controller frame")
             calibrated = bool(row["calibrated"])
             suffix = "" if calibrated else "_raw"
             sample = dict(
@@ -39,12 +43,12 @@ def records(path):
             )
             if "still" in row:
                 sample["tracking"] = dict(still=bool(row["still"]), ready=bool(row["bias_ready"]),
-                                          centers=row["centers"], biasDps=None)
+                                          centers=row["centers"], biasDps=row.get("gyro_bias_dps"))
             if row["tracked"]:
                 sample["optical"] = dict(
                     timestamp=sample["timestamp"] - row["optical_age_ms"] / 1000,
                     position=row["position"], uv=row["uv"],
-                    diameter=row["diameter"], quality=None,
+                    diameter=row["diameter"], quality=row.get("optical_quality"),
                 )
             bridge.frame(slot, sample, calibrated, row["hz"])
             yield [slot, sample, calibrated, row["hz"], reference.packet.hex()]

@@ -13,14 +13,16 @@ try {
     & ./Prepare.ps1 -WithLocalEye:$WithLocalEye
     $names = @('PSMoveAPI-LICENSE.txt','VQF-LICENSE.txt','THREE-LICENSE.txt','geist-LICENSE.txt','SHADER-LICENSE.txt','psmoveapi.dll')
     if ($WithLocalEye) { $names += @('eye_stream.exe','libusb-1.0.dll') }
-    $names += @('React-LICENSE.txt','ReactDOM-LICENSE.txt','Scheduler-LICENSE.txt','Dependencies.json','Move-Studio-LICENSE.txt')
+    $names += @('ThirdParty-Notices.txt','React-LICENSE.txt','ReactDOM-LICENSE.txt','Scheduler-LICENSE.txt','Dependencies.json','Move-Studio-LICENSE.txt')
     Copy-Item -LiteralPath '../LICENSE' -Destination "$assets/Move-Studio-LICENSE.txt"
     Copy-Item -LiteralPath 'frontend/node_modules/react/LICENSE' -Destination "$assets/React-LICENSE.txt"
     Copy-Item -LiteralPath 'frontend/node_modules/react-dom/LICENSE' -Destination "$assets/ReactDOM-LICENSE.txt"
     Copy-Item -LiteralPath 'frontend/node_modules/scheduler/LICENSE' -Destination "$assets/Scheduler-LICENSE.txt"
     $manifest = cargo metadata --format-version 1 --locked --filter-platform x86_64-pc-windows-msvc
     if ($LASTEXITCODE) {throw 'Could not read locked Cargo metadata.'}
-    $crates = ($manifest | ConvertFrom-Json -Depth 100 -AsHashtable).packages |
+    $packages = ($manifest | ConvertFrom-Json -Depth 100 -AsHashtable).packages
+    & ./Write-Notices.ps1 -Packages $packages -Destination "$assets/ThirdParty-Notices.txt" -WithLocalEye:$WithLocalEye
+    $crates = $packages |
         ForEach-Object { [ordered]@{name=$_.name;version=$_.version;license=$_.license} } |
         Sort-Object {$_['name']}, {$_['version']}
     $js = foreach ($dep in @('react','react-dom','scheduler')) {
@@ -86,7 +88,11 @@ try {
     Copy-Item -LiteralPath $msi.FullName -Destination $bundle -Force
     if ($CertificateThumbprint) {
         foreach ($file in @($exe,$bundle)) {
-            if ((Get-AuthenticodeSignature -LiteralPath $file).Status -ne 'Valid') { throw 'Signature check failed.' }
+            $signature = Get-AuthenticodeSignature -LiteralPath $file
+            if ($signature.Status -ne 'Valid' -or !$signature.TimeStamperCertificate -or
+                $signature.SignerCertificate.Thumbprint -ne $CertificateThumbprint) {
+                throw "Unexpected signer, missing timestamp or invalid signature for $file."
+            }
         }
     }
     $process = Start-Process -FilePath $exe -ArgumentList '--check-package' -WindowStyle Hidden -PassThru -Wait

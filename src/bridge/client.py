@@ -21,7 +21,7 @@ async def command(slot,action,value=None):
     async with aiohttp.ClientSession() as session:
         async with session.ws_connect(URL+'/ws') as ws:
             first=await asyncio.wait_for(ws.receive_json(),3)
-            if action not in ('eye','resetScale','exposure','idleDelay') and slot not in [d['id'] for d in first['devices']]:
+            if action not in ('eye','resetScale','exposure','idleDelay','oscPort','importProfile') and slot not in [d['id'] for d in first['devices']]:
                 raise ValueError('Controller is not connected')
             await ws.send_json(dict(id=slot,action=action,value=value,request=1))
             async with asyncio.timeout(5):

@@ -36,17 +36,26 @@ async def compare(count):
                     if len(frames)>1024: frames.pop(next(iter(frames)))
                     break
 
-    if not client.state().get('ready'):
+    initial = await asyncio.to_thread(client.state)
+    if not initial.get('ready'):
         raise RuntimeError('Bridge is not ready')
+    port = initial.get('osc', 9000)
+    if type(port) is not int or not 1 <= port <= 65535:
+        raise RuntimeError('Invalid Studio OSC destination')
     with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as sock:
         if hasattr(socket,'SO_EXCLUSIVEADDRUSE'):
             sock.setsockopt(socket.SOL_SOCKET,socket.SO_EXCLUSIVEADDRUSE,1)
-        sock.bind(('127.0.0.1',9000))
+        try:
+            sock.bind(('127.0.0.1',port))
+        except OSError as e:
+            raise RuntimeError(f'OSC port {port} unavailable. Keep the current receiver running and check separately.') from e
         sock.setblocking(False)
         listener=asyncio.create_task(listen(sock))
         try:
             async with asyncio.timeout(max(20, count/30+5)):
                 async for state in client.updates():
+                    if state.get("osc", 9000) != port:
+                        raise RuntimeError("OSC port changed during capture")
                     await asyncio.sleep(.002)
                     for device in state["devices"]:
                         data=device.get('data')
@@ -72,4 +81,7 @@ async def compare(count):
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--count',type=int,default=100)
-    asyncio.run(compare(parser.parse_args().count))
+    args=parser.parse_args()
+    if args.count < 1:
+        parser.error("Use at least one sample per controller")
+    asyncio.run(compare(args.count))

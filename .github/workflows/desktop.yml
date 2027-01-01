@@ -3,6 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [validation/windows-0.1.2]
+    paths-ignore: ['**.md']
 permissions:
   contents: read
 jobs:
@@ -38,6 +39,8 @@ jobs:
           $python = "$env:RUNNER_TEMP/ui-test/Scripts/python.exe"
           & $python -m pip install playwright==1.66.1
           if ($LASTEXITCODE) { throw 'Could not prepare the optional UI test environment.' }
+          & $python -B -m unittest discover -s tests -p test_td.py
+          if ($LASTEXITCODE) { throw 'TouchDesigner input guard failed.' }
           & $python scripts/validation/offline_dashboard.py
       - name: Rust workspace
         working-directory: desktop

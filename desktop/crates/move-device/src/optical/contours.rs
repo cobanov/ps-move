@@ -266,3 +266,35 @@ impl Regions {
         None
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn disk_covers_collinear_points_and_an_offset_triangle() {
+        let mut line = [Point(2., 8.), Point(3., 8.), Point(6., 8.), Point(3., 8.)];
+        let disk = enclosing(&mut line);
+        assert_eq!(disk.center.distance2(Point(4., 8.)), 0.);
+        assert_eq!(disk.radius2, 4.);
+        let mut triangle = [Point(15., 8.), Point(7., 12.), Point(7., 4.)];
+        let disk = enclosing(&mut triangle);
+        assert!(disk.center.distance2(Point(10., 8.)) < 1e-10);
+        assert!((disk.radius2 - 25.).abs() < 1e-10);
+    }
+
+    #[test]
+    fn closing_overlapping_masks_keeps_both_bits_independent() {
+        let mut regions = Regions::default();
+        let p = 10 * W + 50;
+        for y in 0..3 {
+            for x in 0..3 {
+                regions.mask[p + y * W + x] |= 1;
+                regions.mask[p + y * W + x + 1] |= 2;
+            }
+        }
+        regions.mask[p + W + 1] = 0;
+        regions.close();
+        assert_eq!(&regions.mask[p + W..p + W + 4], &[1, 3, 3, 2]);
+    }
+}

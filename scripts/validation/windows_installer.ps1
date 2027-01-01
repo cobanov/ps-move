@@ -19,11 +19,22 @@ function Invoke-MoveInstaller([string]$Action,[string]$msi) {
     if ($process.ExitCode -ne 0){throw "Windows Installer returned $($process.ExitCode)"}
 }
 $exePath = Join-Path $folder 'move-studio.exe'
+$drawing = Join-Path $env:USERPROFILE 'Downloads/Move-Studio-keep.json'
 function Assert-MovePreview {
-    $p = Start-Process -FilePath $exePath -ArgumentList '--check-package' -PassThru -Wait -WindowStyle Hidden
-    if ($p.ExitCode -ne 0){ throw 'Installed asset verification failed.' }
+    # Exclude the checkout and developer tools from the child process search path.
+    $start = [Diagnostics.ProcessStartInfo]::new($exePath, '--check-package')
+    $start.UseShellExecute = $false
+    $start.WorkingDirectory = $folder
+    $start.WindowStyle = 'Hidden'
+    $start.Environment['PATH'] = "$env:SystemRoot\System32;$env:SystemRoot"
+    $p = [Diagnostics.Process]::Start($start)
+    try {
+        if (!$p.WaitForExit(30000)) { throw 'Installed package check timed out.' }
+        if ($p.ExitCode -ne 0){ throw "Installed asset verification failed ($($p.ExitCode))." }
+    } finally { $p.Dispose() }
 }
 function Assert-MoveSettings {
+    if ((Get-FileHash -LiteralPath $drawing).Hash -ne $drawingHash) { throw 'Saved file changed.' }
     if ((Get-Content -LiteralPath "$profileDir/.idle.json" -Raw).Trim() -ne '180') { throw 'User preferences changed.' }
 }
 Invoke-MoveInstaller '/i' $msi
@@ -32,6 +43,10 @@ try {
     $currentHash = (Get-FileHash -LiteralPath $exePath).Hash
     New-Item -ItemType Directory -Force -Path $profileDir | Out-Null
     Set-Content -LiteralPath "$profileDir/.idle.json" -Value '180'
+    # Retention sentinel only. Drawing import and export are checked separately in Edge.
+    New-Item -ItemType Directory -Force -Path (Split-Path $drawing) | Out-Null
+    New-Item -ItemType File -Path $drawing -Value '{"keep":true}' | Out-Null
+    $drawingHash = (Get-FileHash -LiteralPath $drawing).Hash
 } finally {
     Invoke-MoveInstaller '/x' $msi
 }
