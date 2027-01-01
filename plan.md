@@ -6,7 +6,7 @@
 
 [Ürün](#ürün) · [Mimari](#mimari) · [Uygulama sırası](#uygulama-sırası) · [Kabul testleri](#kabul-testleri) · [Sonraki adımlar](#sonraki-adımlar)
 
-[Paket içeriği, WASM ve imzalama adımları](docs/validation/release.md). İmzalı dağıtım için Windows yayıncı sertifikası, Apple Developer ID ve noter profili gerekiyor. Test dalı hazır olana kadar genel indirme adresi korunur.
+[Windows ve macOS testleri geçti](https://github.com/cobanov/ps-move/actions/runs/53179586403) · [Son birleşik test sonuçları](docs/validation/combined-0.1.2.md) · [Paket içeriği, WASM ve imzalama adımları](docs/validation/release.md). İmzalı dağıtım için Windows yayıncı sertifikası, Apple Developer ID ve noter profili gerekiyor. Beta 1 sürüm notları taslak olarak kaydedildi. Fiziksel kabul ertelendi. Ana dal ve genel indirme adresi değişmedi.
 
 ## macOS önizlemesi · 1 Ocak 2027
 
@@ -22,8 +22,8 @@
 | 1 | Mac mini üzerinde salt okunur USB aracı, arm64 SDK, macOS uygulaması ve isteğe bağlı PS Eye yardımcısı derlendi. | Mac’te tek ve çift kol, eşleştirme ve yeniden bağlantı en son doğrulanacak. |
 | 2–3 | Rust cihaz yönetimi, USB hedef kontrolü, eşleşmede aynı cihazın 12 saniye veri göndermesi koşulu, çıkış hataları, kol başına zamanlama ve VQF. İki canlı akış varken düzenli cihaz taraması atlanıyor. 250 ms boyunca veri gelmezse kol canlı görünmüyor. 10.622 örnekte yönelim karşılaştırması geçti. | İlk eşleşme ve beş yeniden bağlantı, uyku dönüşü, fiziksel çıktı, sapma ve güç davranışı. Eski kayıt defteri müdahalesi otomatik yapılmıyor. |
 | 4 | Yerel HTTP, WebSocket, ayarlanabilir OSC portu ve TouchDesigner çift tetik örneği. Eski kayıtların saklanan alanlarıyla üretilen 46.301 paket Python ile bayt düzeyinde eşleşti. 18.060 pakette konum ve yönelim birlikteydi. Ayrı karedeki pozun reddi ve zaman aşımı testi geçti. | TouchDesigner’da güncel alıcı, iki tetik ve bir saatlik akış. Kayıtta olmayan kalite ve jiroskop düzeltme alanlarının karşılaştırılması. |
-| 5 | Tauri 2, React ve TypeScript paneli, ortak 3B modeller, tepsi, isteğe bağlı başlangıç, seçilen eski ayarları yedekleyip aktarma. Üç pencere boyutu Edge’de denendi. | Temiz kullanıcı oturumu, paketli uygulamada başlatma, gizleme ve çıkış. |
-| 6 | WebHID ve yerel akış için ortak TypeScript tanımı, isteğe bağlı tarayıcı çıkışı. Neon Hat kontrolleri ve site derlemesi geçti. 10.622 raporda ortak WASM filtresi Python VQF referansına JavaScript filtresinden daha yakındı. | Ham WebHID kalibrasyonu, tarayıcı yükleme süresi, iki kol çıkışı ve eşzamanlı kullanım. Test dalında `/play/?motion=wasm` ile Rust filtresi seçilebilir. Varsayılan JavaScript. |
+| 5 | Tauri 2, React ve TypeScript paneli, ortak 3B modeller, tepsi, isteğe bağlı başlangıç, seçilen eski ayarları yedekleyip aktarma. Üç pencere boyutu Edge ve WebKit’te geçti. Windows’ta kurulu pencereyi kapatma, arka planda köprü, ikinci açılışta geri getirme ve çıkış doğrulandı. Mac’te de normal açılış, ikinci başlatma ve çıkış geçti. | Geliştirici araçları olmayan kullanıcı hesabında tepsi, Dock, oturum açılışı ve indirme. |
+| 6 | WebHID ve yerel akış için ortak TypeScript tanımı, isteğe bağlı tarayıcı çıkışı. Neon Hat kontrolleri ve site derlemesi geçti. 10.622 raporda ortak WASM filtresi Python VQF referansına JavaScript filtresinden daha yakındı. Yerel Edge yükleme ölçümleri test raporunda. | Ham WebHID kalibrasyonu, iki kol çıkışı ve eşzamanlı kullanım. Test dalında `/play/?motion=wasm` ile Rust filtresi seçilebilir. Varsayılan JavaScript. |
 | 7 | PS Eye gözetimi, 100 ms geçerlilik, takip kaybında soluk son konum, Air Paint oturumunu koruma. Eski iki elli çizim açıldı, sekme ve görünürlük değişimi sonrasında JSON karşılaştırıldı, PNG çıktı alındı. 450 karede 900 görünürlük kararı OpenCV ile aynıydı. Rust üzerinden OpenCV denemesi daha yavaştı ve 83 MB ek DLL gerektirdi. | Gerçek mesafe hatası, iki elle yeni çizim ve WebView2 kaydı. |
 | 8 | Kamerasız ve özel PS Eye sürümleri için MSI, taşınabilir klasör, ZIP, SHA-256, bağımlılık listesi ve çevrimdışı paket kontrolü. 293 Cargo kaydı ve bileşen bildirimleri paketlendi. GitHub’ın temiz Windows koşucusunda ilk kurulum, kaldırma, 0.1.0 → 0.1.2 → 0.1.0, ayar ve dosya koruması [iki aşamalı denetimin son çalıştırmasında](https://github.com/cobanov/ps-move/actions/runs/53170473974) geçti. | Geliştirici araçları olmayan Windows’ta tam arayüz kontrolü, imza sertifikası, dağıtım incelemesi ve sınırlı beta. |
 
@@ -174,6 +174,7 @@ Bu aşamayı görsel arayüzden önce tamamla. İlk uçtan uca örnek, sol tetik
 - [x] İlk açılışta kullanıcıya **Kol bağla** ve **Zaten eşleştirdim** seçeneklerini göster. USB veri kablosu, tek kol seçimi, PS tuşu, canlı Hz ve tetik kontrolüyle ilerle. İkinci kol isteğe bağlı olsun.
 - [x] Panelde her kolun yönelimi, bağlantısı, pil bandı, Hz değeri, tuşları ve tetiği görünsün. Küre rengi, titreşim, kalibrasyon ve ışık tasarrufu ayarları erişilebilir kalsın.
 - [x] Kamera kapalıyken ortadaki alanın boyutu sabit kalsın. Kamera açılmadıysa görüntü talep etme. Kamera zorunluluğu yalnızca optik özelliklerde gösterilsin.
+- [x] Kurulu Windows uygulamasını açılır açılmaz kapat. Köprünün çalışmaya devam ettiğini ve ikinci başlatmanın ilk pencereyi geri getirdiğini doğrula. Mac’te boş uygulama profiliyle açılış ve tek süreç kontrolünü çalıştır.
 - [ ] Pencereyi kapatma ile **Çıkış** davranışlarını ayır. Windows sistem tepsisi ve macOS menü çubuğundan durumu göster. Arka planda gereksiz 3B çizimi durdur, etkin OSC akışını sürdür. Oturum açılışında başlatma isteğe bağlı olsun.
 - [ ] Kullanıcı ayarlarını işletim sisteminin uygulama verisi klasörüne taşı. Eski `.slots.json`, `.idle.json` ve `.eye.calibration` dosyalarını kullanıcı seçimiyle kopyala. Bozuk dosyayı veya eski profili ezme. Yeni bilgisayarda Bluetooth eşleşmesini ayrıca doğrula.
 - [ ] Çalışan uygulamanın yalnızca bir örneği cihazlara sahip olsun. İkinci başlatma mevcut pencereyi öne getirsin. Kapanışta kamera, titreşim, soketler ve cihazlar serbest kalsın.
@@ -187,6 +188,7 @@ Bu aşamayı görsel arayüzden önce tamamla. İlk uçtan uca örnek, sol tetik
 - [x] Paylaşılan TypeScript giriş tanımına veri kaynağı, model, kalibrasyon, yetenekler, zaman, geçerlilik ve bağlantı durumunu ekle. Doğrudan WebHID ile yerel köprünün sunduğu verileri ayrı belirt. Desteklenmeyen bir komuta açık hata döndür.
 - [ ] RGB ve titreşimin doğrudan tarayıcıdan yazılmasını iki farklı fiziksel kolda dene. WebHID erişimi tek başına çıktı desteğine kanıt sayılmayacak.
 - [ ] Masaüstüyle tarayıcının aynı anda bağlantısını Windows ve macOS’ta ayrı değerlendir. Cihaz erişimi çakışırsa diğer bağlantıyı izinsiz kapatma.
+- [x] Tarayıcıda isteğe bağlı Rust/WASM filtresini, iki kolun ayrı durumunu ve modül yüklenemezse JavaScript’e dönüşü ekle. Gerçek kayıtlarla yazılım karşılaştırmasını ve Edge’de yükleme yollarını doğrula.
 - [x] WASM kararını gerçek ölçümle ver. Mevcut JavaScript filtresini ve ortak hesaplama modülünü aynı hareket kaydıyla karşılaştır. Doğruluk veya bakım avantajı gösterilemezse ek derleme zinciri kurma.
 
 **Bittiğinde** yalnızca tarayıcıyla oynama ve yalnızca Studio ile TouchDesigner kullanma birbirinden bağımsız çalışmalı. Oyun dalındaki değişiklikler kendi testleriyle birleştirilmeli.
@@ -247,7 +249,7 @@ node tests/test-preview.mjs
 
 ## Sonraki adımlar
 
-1. Standart sürümü geliştirici araçları olmayan bir Windows kullanıcı profilinde aç. İkinci başlatmayı, tepsiden geri getirmeyi, çıkışı ve dosya indirmeyi kontrol et. Mevcut kullanıcı oturumunu ve indirme bağlantısını koru.
+1. Windows ve macOS’ta geliştirici araçları olmayan kullanıcı hesabında menüleri, oturum açılışında başlatmayı, dosya indirmeyi ve çevrimdışı yeniden açmayı doğrula. Mevcut oturumu ve genel indirme bağlantısını koru.
 2. Kilit dosyasında serde 1.0.229 yerine 1.0.230 seçildi. Dağıtım incelemesini, gerçek sertifika ile imzalamayı ve zaman damgası doğrulamasını tamamla. PS Eye paketini yerel tut.
 3. Windows fiziksel testlerini en son tek oturumda grupla. Önce BT, IO, IMU ve PWR, sonra WEB, CAM ve ART, en son bir saatlik OSC akışını çalıştır. Sonuçları yapı numarasına göre ayır.
 4. Mac paketini önce yeni bir kullanıcı profilinde aç. Son aşamada [salt okunur USB kontrolü](docs/validation/macos-zcm1.md) ile başla. Seçilen tek kolla eşleştirme ve yeniden bağlantı başarılı olursa ikinci kola geç. Seri numarası ve Bluetooth adresi kaydetme.
