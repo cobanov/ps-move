@@ -1,0 +1,34 @@
+#[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+pub mod native;
+
+pub const BUTTONS: [(&str, u32); 9] = [
+    ("triangle", 4),
+    ("circle", 5),
+    ("cross", 6),
+    ("square", 7),
+    ("select", 8),
+    ("start", 11),
+    ("ps", 16),
+    ("move", 19),
+    ("t", 20),
+];
+
+pub fn pressed(mut down: impl FnMut(&str, u32) -> bool) -> String {
+    let names: Vec<_> = BUTTONS
+        .iter()
+        .filter_map(|&(name, bit)| down(name, bit).then_some(name))
+        .collect();
+    if names.is_empty() {
+        "-".into()
+    } else {
+        names.join("+")
+    }
+}
+
+mod optical;
+pub mod osc;
+#[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+pub mod pair;
+mod power;
+pub mod profile;
+pub mod server;

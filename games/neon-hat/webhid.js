@@ -7,7 +7,7 @@ export function connectBrowser(emit){
   let next=0,pending=false,generation=0;
   const explain=msg=>{note.textContent=msg};
   const count=()=>slots.filter(Boolean).length;
-  function report(){emit({ready:true,devices:slots.filter(Boolean).map(s=>({id:s.id,data:s.data,hz:s.hz,link:'HID'}))})}
+  function report(){emit({ready:true,devices:slots.filter(Boolean).map(s=>({id:s.id,data:s.data,hz:s.hz,link:'HID',model:'ZCM1',source:'webhid',calibrated:false,idle:false}))})}
   function sync(){
     const n=count();
     add.disabled=pending||n===2||!navigator.hid;
@@ -35,7 +35,7 @@ export function connectBrowser(emit){
       const now=performance.now(),data=input.read(e.reportId,e.data,now);
       if(!data)return;
       const before=!!s.data?.quat;
-      s.data=data;s.seen=now;s.frames++;
+      s.data={...data,timestamp:now/1000};s.seen=now;s.frames++;
       if(now-s.since>=500){
         s.hz=1000*s.frames/(now-s.since);s.frames=0;s.since=now;
       }

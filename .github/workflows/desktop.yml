@@ -1,0 +1,44 @@
+name: Desktop preview
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Prepare local-only Windows SDK
+        shell: pwsh
+        run: |
+          ./desktop/Prepare.ps1
+          npm ci --prefix desktop/frontend
+          npm ci --prefix website
+      - name: Build desktop assets and browser game
+        run: |
+          npm run build --prefix desktop/frontend
+          npm run build --prefix website
+      - name: Rust workspace
+        working-directory: desktop
+        run: |
+          cargo fmt --all --check
+          cargo clippy --workspace --locked --all-targets
+          cargo test --workspace --locked
+      - name: Build unsigned camera-free preview
+        working-directory: desktop
+        shell: pwsh
+        run: |
+          ./frontend/node_modules/.bin/tauri.cmd build --bundles msi
+          Get-ChildItem target/release/bundle/msi/*.msi | Get-FileHash
+  macos-read-only:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile USB probe without accessing hardware
+        run: clang -std=c11 -Wall -Wextra -Werror scripts/validation/macos_zcm1.c -framework IOKit -framework CoreFoundation -o "$RUNNER_TEMP/move-usb"
+      - name: Build shared filter and run math checks
+        working-directory: desktop
+        run: cargo test --locked -p move-motion

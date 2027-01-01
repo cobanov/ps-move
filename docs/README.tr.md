@@ -2,6 +2,8 @@
 
 # Move Studio
 
+**Windows önizlemesi 0.1.0** · [Rust ve Tauri masaüstü](../desktop/README.md) Windows x64 üzerinde Python gerektirmiyor. [Ölçümler ve sınırlar](validation/windows-native-preview.md) ayrı belgede. Aşağıdaki kaynak kurulumu yayımlanmış sürüm içindir.
+
 **PS3 Move kollarınla havada çizim yap, çift kılıçla oyna ve hareket verilerini TouchDesigner’a gönder.**
 
 [![ZIP indir](https://img.shields.io/badge/Download-ZIP-58ddcc)](https://github.com/cobanov/ps-move/archive/refs/heads/main.zip)

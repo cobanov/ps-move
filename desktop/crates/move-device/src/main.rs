@@ -4,31 +4,8 @@ use serde_json::Value;
 use std::time::Duration;
 
 #[cfg(all(target_os = "windows", target_arch = "x86_64"))]
-mod native;
-
-const BUTTONS: [(&str, u32); 9] = [
-    ("triangle", 4),
-    ("circle", 5),
-    ("cross", 6),
-    ("square", 7),
-    ("select", 8),
-    ("start", 11),
-    ("ps", 16),
-    ("move", 19),
-    ("t", 20),
-];
-
-fn pressed(mut down: impl FnMut(&str, u32) -> bool) -> String {
-    let names: Vec<_> = BUTTONS
-        .iter()
-        .filter_map(|&(name, bit)| down(name, bit).then_some(name))
-        .collect();
-    if names.is_empty() {
-        "-".into()
-    } else {
-        names.join("+")
-    }
-}
+use move_device::native;
+use move_device::pressed;
 
 fn state(agent: &ureq::Agent) -> Result<Vec<Value>> {
     let mut response = agent
@@ -114,13 +91,23 @@ fn report_rate(a: &Value, b: &Value) -> Option<f64> {
     (seconds > 0. && count > 0).then(|| count as f64 / seconds)
 }
 
-const HELP: &str = "move-probe [bridge]      Inspect existing Move Studio (default)
+const HELP: &str = "move-probe serve        Run the native bridge on 127.0.0.1:8765
+move-probe import DIR    Copy a chosen legacy profile into an empty profile
+move-probe [bridge]      Inspect existing Move Studio (default)
 move-probe check         Verify the PS Move API DLL without opening a wand
 move-probe read SECONDS [FILE.imu.csv]   Windows x64 direct read, Studio stopped (1..600 s)";
 
 fn main() -> Result<()> {
     let args: Vec<_> = std::env::args().skip(1).collect();
     match args.first().map(String::as_str) {
+        #[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+        Some("serve") if args.len() == 1 => {
+            move_device::server::serve(move_device::server::bind()?, Default::default())
+        }
+        Some("import") if args.len() == 2 => {
+            let _guard = move_device::server::bind()?;
+            move_device::profile::import(std::path::Path::new(&args[1]))
+        }
         None | Some("bridge") if args.len() <= 1 => bridge(),
         Some("--help" | "-h") => {
             println!("{HELP}");

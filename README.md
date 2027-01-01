@@ -2,6 +2,8 @@
 
 # Move Studio
 
+**Windows preview 0.1.0** · The [Rust and Tauri desktop](desktop/README.md) runs without Python on Windows x64. [Read the observed results and limitations](docs/validation/windows-native-preview.md). The source install below remains the published version.
+
 **Paint in 3D, play with two blades and send motion to TouchDesigner with your PS3 Move controllers.**
 
 [![Download ZIP](https://img.shields.io/badge/Download-ZIP-58ddcc)](https://github.com/cobanov/ps-move/archive/refs/heads/main.zip)

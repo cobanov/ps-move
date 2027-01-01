@@ -1,3 +1,17 @@
 [workspace]
-members = ["crates/move-device"]
+members = ["crates/move-device", "crates/move-motion", "src-tauri"]
+default-members = ["crates/move-device"]
 resolver = "3"
+
+[profile.dev]
+debug = 0
+
+[profile.release]
+strip = true
+
+
+[profile.dev.package.move-device]
+opt-level = 2
+
+[profile.dev.package.jpeg-encoder]
+opt-level = 3

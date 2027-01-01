@@ -1,5 +1,7 @@
 # Air Paint
 
+**Windows preview 0.1.0** · Select **Air Paint** in the [desktop preview](../../desktop/README.md) and enable PS Eye. The integrated canvas uses the local WebSocket. Use **Çizim aç** to reopen a JSON painting. **PNG + JSON** starts both downloads. The separate TouchDesigner project and Python canvas below still use OSC.
+
 ![A two-handed Air Paint drawing](../../website/public/img/paint.png)
 
 Every point stores the sphere centre in metres and trigger pressure. Each hand has its own stroke history. You can undo a line in one colour while leaving the other colour intact.

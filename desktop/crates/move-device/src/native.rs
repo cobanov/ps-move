@@ -20,7 +20,19 @@ type Handle = *mut c_void;
 type Sensor = unsafe extern "C" fn(Handle, i32, *mut f32, *mut f32, *mut f32);
 type Property = unsafe extern "C" fn(Handle) -> i32;
 
+type Raw = unsafe extern "C" fn(Handle, *mut i32, *mut i32, *mut i32);
+mod hub;
+pub use hub::run;
 struct Api {
+    serial: unsafe extern "C" fn(Handle) -> *mut i8,
+    release: unsafe extern "C" fn(*mut i8),
+    battery: Property,
+    mag: Raw,
+    acc_raw: Raw,
+    gyro_raw: Raw,
+    led: unsafe extern "C" fn(Handle, u8, u8, u8),
+    rumble: unsafe extern "C" fn(Handle, u8),
+    write: Property,
     count: unsafe extern "C" fn() -> i32,
     connect: unsafe extern "C" fn(i32) -> Handle,
     disconnect: unsafe extern "C" fn(Handle),
@@ -37,11 +49,16 @@ struct Api {
 
 impl Api {
     fn load() -> Result<Self> {
-        let file = Path::new(PROJECT)
-            .join("vendor")
-            .join(SDK)
-            .join(SDK)
-            .join("lib/psmoveapi.dll");
+        let beside = std::env::current_exe()?.with_file_name("psmoveapi.dll");
+        let file = if beside.is_file() {
+            beside
+        } else {
+            Path::new(PROJECT)
+                .join("vendor")
+                .join(SDK)
+                .join(SDK)
+                .join("lib/psmoveapi.dll")
+        };
         // Keep a read handle open without write/delete sharing while checking and loading.
         use std::os::windows::fs::OpenOptionsExt;
         let mut input = File::options()
@@ -63,6 +80,15 @@ impl Api {
             let init = *lib.get::<unsafe extern "C" fn(i32) -> i32>(b"psmove_init")?;
             let local = *lib.get::<unsafe extern "C" fn(i32)>(b"psmove_set_remote_config")?;
             let api = Self {
+                serial: *lib.get(b"psmove_get_serial")?,
+                release: *lib.get(b"psmove_free_mem")?,
+                led: *lib.get(b"psmove_set_leds")?,
+                rumble: *lib.get(b"psmove_set_rumble")?,
+                write: *lib.get(b"psmove_update_leds")?,
+                battery: *lib.get(b"psmove_get_battery")?,
+                mag: *lib.get(b"psmove_get_magnetometer")?,
+                acc_raw: *lib.get(b"psmove_get_accelerometer")?,
+                gyro_raw: *lib.get(b"psmove_get_gyroscope")?,
                 count: *lib.get(b"psmove_count_connected")?,
                 connect: *lib.get(b"psmove_connect_by_id")?,
                 disconnect: *lib.get(b"psmove_disconnect")?,
@@ -82,6 +108,19 @@ impl Api {
         }
     }
 
+    fn device(&self, index: i32) -> Option<Wand<'_>> {
+        // SAFETY: only call after initialization. Every handle has a single owner.
+        let handle = NonNull::new(unsafe { (self.connect)(index) })?;
+        let mut wand = Wand {
+            api: self,
+            handle,
+            index,
+            calibrated: false,
+            stats: Stats::default(),
+        };
+        wand.calibrated = unsafe { (self.calibrated)(wand.ptr()) != 0 };
+        Some(wand)
+    }
     fn open(&self) -> Result<Vec<Wand<'_>>> {
         let mut devices = Vec::new();
         // SAFETY: enumeration follows initialization. Each successful connect is

@@ -1,5 +1,7 @@
 # OSC input
 
+The [0.1.0 Windows preview](validation/windows-native-preview.md) preserves the UDP addresses and adds `version: 1` to the local JSON envelope. Use one UDP receiver per port. The Rust CLI and legacy Studio both reserve port 8765. A jump in the native HID sequence can occur even when the bridge frame counter is continuous.
+
 Start Move Studio and listen on UDP `127.0.0.1:9000`. Read one bundle per reported controller frame. Prefix each path below with `/move/0/` for Move 01 or `/move/1/` for Move 02. For example, `/move/1/trigger` is the second wand's pressure. Dashboard side swapping changes presentation.
 
 | Path | Values |

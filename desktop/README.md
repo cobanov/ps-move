@@ -1,6 +1,22 @@
 # Move Studio · device probe
 
-A developer CLI for the migration from the [existing desktop](../README.md). The installed Studio, browser game, OSC routes and pairing records stay in place. The Rust executable does not embed Python or start a service.
+## Windows preview 0.1.0
+
+The Tauri shell serves the React launcher, the existing dashboard, Air Paint and Neon Hat from one native process. Open **Kol bağla** for setup. The tray menu handles USB pairing, optional startup and **Çıkış**. Closing the window keeps the bridge running. See the [observations, rollout limits and recovery instructions](../docs/validation/windows-native-preview.md).
+
+Build from this directory on Windows x64 with MSVC, stable Rust, Node 24 and WebView2. Use the default preparation for a camera-free build. Use `-WithLocalEye` only for a private build with the existing camera helper in vendor. The unsigned MSI is written to `target/release/bundle/msi`.
+
+```powershell
+.\Prepare.ps1
+npm ci --prefix frontend
+.\frontend\node_modules\.bin\tauri.cmd build --bundles msi
+```
+
+To run the native server without the shell, use `cargo run --locked -- serve`. The default CLI command is passive. WebSocket and OSC clients can share the native service. Use the [TypeScript SDK](../sdk/typescript/index.ts) from a same-origin local page. The direct WebHID output helper requires user-granted access and a matching HID report descriptor.
+
+## Device probe
+
+A developer CLI for the migration from the [existing desktop](../README.md). The installed Studio, browser game, OSC routes and pairing records stay in place. The Rust CLI does not embed Python. Only the explicit serve command starts the bridge.
 
 ## Read an existing Studio
 

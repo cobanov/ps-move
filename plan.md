@@ -6,14 +6,22 @@
 
 [Ürün](#ürün) · [Mimari](#mimari) · [Uygulama sırası](#uygulama-sırası) · [Kabul testleri](#kabul-testleri) · [İlk çalışma oturumu](#başlangıç-adımları)
 
-## İlk uygulama oturumu · 1 Ocak 2027
+## Windows önizlemesi · 1 Ocak 2027
 
-Kod ve ölçüm notları `migration/move-core` dalında, `ps-move-core` çalışma ağacında. Kurulu Studio ve Neon Hat ayrı tutuluyor. Bu dosyadaki yolları uygulama dalında aç.
+`migration/move-core` dalı, `ps-move-core` çalışma ağacı. Ayrıntılar `docs/validation/windows-native-preview.md` ve `desktop/README.md` içinde. Aşağıdaki kutular, birlikte yazılan koşulların tamamı karşılanınca işaretlenir.
 
-- **Windows** · `docs/validation/windows-zcm1.md` dosyasında sürüm ve test sonuçları var. Bir kolla kamera kapalı ve açık, iki kolla kamera açık ölçüldü. İki kolda tetik 0–255 aralığını taradı. OSC sayaçlarında boşluk görülmedi. Donanım sıra numarası ayrı ölçülecek.
-- **Mac** · `docs/validation/macos-zcm1.md` dosyasında ana bilgisayar bilgileri ve salt okunur test yer alıyor. Araç derlendi. Mac’te USB üzerinden bağlı ZCM1 olmadığı için özellik raporu ve ilk eşleştirme bekliyor. Windows eşleştirmeleri değişmedi.
-- **Rust** · `desktop/README.md` içindeki `move-probe` aracı mevcut Studio üzerinden iki kolu ayırt etti. Doğrudan okumada USB önizlemesi, kütüphane doğrulaması ve Studio açıkken ikinci okuyucunun engellenmesi sınandı. Doğrudan Bluetooth verisi henüz doğrulanmadı.
-- **Sıradaki ölçümler** · İki kolla kamera kapalı kaydı al. Studio kullanılmıyorken `read` ile gerçek Bluetooth sıra numaralarını ve iki IMU örneğini kaydet. Aynı veriyi `scripts/validation/replay_imu.py` ile işle. Eşzamanlı tuş, yeniden bağlantı ve Mac testleri tamamlanmadan bunları desteklenmiş sayma.
+| Aşama | Tamamlanan | Açık kalan |
+| --- | --- | --- |
+| 0 | Tek ve çift kol, kamera açık ve kapalı ölçümler. 10.972 doğrudan rapor ve iki IMU örneği. | Kombine tuş, uzun durgunluk, tekrar bağlantı ve sorunlu sıra atlamaları. |
+| 1 | Mac mini üzerinde salt okunur USB aracı derlendi. | USB’ye bağlı ZCM1 olmadığı için özellik raporu, eşleştirme, PIN ve kablosuz giriş doğrulanmadı. |
+| 2–3 | Rust cihaz yönetimi, ZCM1, iki kol, yerel ayarlar, LED, titreşim, güç ve VQF. 10.622 örnekte yönelim karşılaştırması geçti. Windows eşleştirme akışı eklendi. | Temiz eşleştirme, beş yeniden bağlantı, fiziksel çıktı ve güç testleri. |
+| 4 | Yerel HTTP, WebSocket ve UDP. Konumsuz 6.852 paketin her baytı Python ile eşleşti. | Konumlu karşılaştırma ve TouchDesigner ile bir saat. |
+| 5 | Tauri 2, React, TypeScript, tepsi, otomatik açılış seçeneği, önceki 3B panel. | Panelin tamamını TypeScript’e taşıma, temiz kullanıcı profili ve eski ayarların arayüzden aktarılması. |
+| 6 | WebHID ile oyun bağımsız. TypeScript istemcisi ve isteğe bağlı ZCM1 çıkışı. | Tarayıcıdan iki kol çıkışı, eşzamanlı kullanım ve WASM karşılaştırması. |
+| 7 | PS Eye yardımcısı, yaklaşık 60 fps, Rust renk takibi, Air Paint tuvali ve dosya aktarımı. | Mesafe hatası, OpenCV karşılaştırması, iki elle kayıt ve çizim açma doğrulaması. |
+| 8 | Yerel Windows x64 MSI, SHA-256, belgeler ve elle başlatılan derleme iş akışı. | Temiz kurulum, geri dönüş, bağımlılık incelemesi, imza, noter, Mac paketi ve kamuya yayın. |
+
+Kullanıcının isteğiyle son kurulum ve donanım testleri atlandı. Önceki Python sürümü ve herkese açık indirme adresi korunuyor.
 
 
 ## Ürün
@@ -120,11 +128,11 @@ Aşağıdaki hedefler önerilen dizinlerdir. Mevcut kaynaklar aşama aşama taş
 
 ### 3. Yönelim ve güç davranışını taşı
 
-- [ ] [VQF’nin C++ uygulamasını](https://vqf.readthedocs.io/en/latest/) mevcut parametrelerle Rust’tan çağır. İlk sürümde aynı filtreyi kullanarak dil değişiminin etkisini filtre değişiminden ayır.
-- [ ] Her ZCM1 raporundaki iki hareket örneğini zaman sırasıyla işle. Gerçek rapor hızını, eksen dönüşümlerini ve birimleri koru. Kayıp ve yinelenen raporları işaretle. Bağlantı yenilendiğinde önceki oturumun zamanını kullanma.
+- [x] [VQF’nin C++ uygulamasını](https://vqf.readthedocs.io/en/latest/) mevcut parametrelerle Rust’tan çağır. İlk sürümde aynı filtreyi kullanarak dil değişiminin etkisini filtre değişiminden ayır.
+- [x] Her ZCM1 raporundaki iki hareket örneğini zaman sırasıyla işle. Gerçek rapor hızını, eksen dönüşümlerini ve birimleri koru. Kayıp ve yinelenen raporları işaretle. Bağlantı yenilendiğinde önceki oturumun zamanını kullanma.
 - [ ] Durgunlukta jiroskop sıfır kaymasını öğren. Yavaş dönüş ve titreşim sırasında yanlış durağanlık algısını test et. Manyetometre verisini sun, yeni bir manyetik yön düzeltmesini ayrıca doğrulamadan etkinleştirme.
-- [ ] **Recenter** yalnızca yatay yönü sıfırlasın. **Full** o anki eğimi de dik kabul etsin. Start + Select’i 0,7 saniye tutma kısayolunu ve iki kolun bağımsız referanslarını koru.
-- [ ] Aynı kayıtta iki yönelim arasındaki açıyı normalize edilmiş kuaterniyonlarla ölç. `q` ve `−q` aynı dönüşü ifade eder. Karşılaştırmada `2 × acos(clamp(abs(dot(q1, q2)), 0, 1))` kullan ve sonucu dereceye çevir.
+- [x] **Recenter** yalnızca yatay yönü sıfırlasın. **Full** o anki eğimi de dik kabul etsin. Start + Select’i 0,7 saniye tutma kısayolunu ve iki kolun bağımsız referanslarını koru.
+- [x] Aynı kayıtta iki yönelim arasındaki açıyı normalize edilmiş kuaterniyonlarla ölç. `q` ve `−q` aynı dönüşü ifade eder. Karşılaştırmada `2 × acos(clamp(abs(dot(q1, q2)), 0, 1))` kullan ve sonucu dereceye çevir.
 - [ ] **Idle light** yalnızca küreyi söndürsün. Masaya hafif dokunmak ışığı uyandırmasın. Kolu kaldırmak veya tuşa basmak uyandırsın. Bluetooth raporları sürdüğü sürece bu durumu cihazın kapandığı şeklinde etiketleme.
 
 **Bittiğinde** aynı kayıt üzerinde ısınma sonrasındaki açısal farkın 95. yüzdeliği için başlangıç hedefi 1° veya altı. Ayrıca beş dakikalık fiziksel durgunluk ve masadan geri alma testini eski sürümle kıyasla. Yazılımlar arası farkı gerçek dünya doğruluğu olarak sunma.
@@ -146,7 +154,7 @@ Bu aşamayı görsel arayüzden önce tamamla. İlk uçtan uca örnek, sol tetik
 - [ ] [TouchDesigner alıcısını](examples/touchdesigner/touchdesigner.py) değişiklik yapmadan çalıştır. İlk testte `/move/0/trigger` ve `/move/1/trigger` kanallarını bağımsız gözle. [OSC In CHOP](https://derivative.ca/UserGuide/OSC_In_CHOP) ile Air Paint’in aynı portu birlikte açmasını önle.
 - [ ] Geçerli birleşik konum için aynı pakette `connected = 1`, `pose_valid = 1` ve `pose_frame = frame` koşullarını ara. Bağlantı kaybında geçerliliği sıfırla. Alıcıda zaman aşımını koru.
 - [ ] Yavaş tüketicinin sensör okumasını geciktirmemesi için istemci kuyruklarını sınırla. Eski ekran güncellemeleri elenebilir. Tek seferlik tuş olaylarını ve komut yanıtlarını kaybetme.
-- [ ] Varsayılan dinleme adresi yalnızca geri döngü arayüzü olsun. Host ve Origin denetimini koru. Uzak sayfalara, kamera görüntülerine veya cihaz yazma komutlarına genel izin verme. Port kullanımda ise çalışan örneği tanı veya açık hata göster.
+- [x] Varsayılan dinleme adresi yalnızca geri döngü arayüzü olsun. Host ve Origin denetimini koru. Uzak sayfalara, kamera görüntülerine veya cihaz yazma komutlarına genel izin verme. Port kullanımda ise çalışan örneği tanı veya açık hata göster.
 - [ ] [Python istemcisinin](src/bridge/client.py) `state()`, `updates()` ve `command()` çağrılarını doğrula. TypeScript istemcisinden bağlantı, abonelik, yeniden bağlantı ve temiz kapanışı dene.
 
 **Bittiğinde** iki kol bir saat boyunca Studio ve TouchDesigner’a eşzamanlı veri gönderebilmeli. Bağlantı kesilince eski değerler geçerli kabul edilmemeli. Tek kolun yeniden bağlanması diğerinin çizgisini kesmemeli.
@@ -154,9 +162,9 @@ Bu aşamayı görsel arayüzden önce tamamla. İlk uçtan uca örnek, sol tetik
 ### 5. Tauri masaüstü uygulamasını çıkar
 
 - [ ] [Tauri 2](https://v2.tauri.app/concept/architecture/) ile paketlenmiş yerel arayüz oluştur. React ve TypeScript’e ekran ekran geç. Önce mevcut [3B modeli](ui/zcm1.js), grafik davranışını ve koyu, sade yerleşimi koru.
-- [ ] İlk açılışta kullanıcıya **Kol bağla** ve **Zaten eşleştirdim** seçeneklerini göster. USB veri kablosu, tek kol seçimi, PS tuşu, canlı Hz ve tetik kontrolüyle ilerle. İkinci kol isteğe bağlı olsun.
-- [ ] Panelde her kolun yönelimi, bağlantısı, pil bandı, Hz değeri, tuşları ve tetiği görünsün. Küre rengi, titreşim, kalibrasyon ve ışık tasarrufu ayarları erişilebilir kalsın.
-- [ ] Kamera kapalıyken ortadaki alanın boyutu sabit kalsın. Kamera açılmadıysa görüntü talep etme. Kamera zorunluluğu yalnızca optik özelliklerde gösterilsin.
+- [x] İlk açılışta kullanıcıya **Kol bağla** ve **Zaten eşleştirdim** seçeneklerini göster. USB veri kablosu, tek kol seçimi, PS tuşu, canlı Hz ve tetik kontrolüyle ilerle. İkinci kol isteğe bağlı olsun.
+- [x] Panelde her kolun yönelimi, bağlantısı, pil bandı, Hz değeri, tuşları ve tetiği görünsün. Küre rengi, titreşim, kalibrasyon ve ışık tasarrufu ayarları erişilebilir kalsın.
+- [x] Kamera kapalıyken ortadaki alanın boyutu sabit kalsın. Kamera açılmadıysa görüntü talep etme. Kamera zorunluluğu yalnızca optik özelliklerde gösterilsin.
 - [ ] Pencereyi kapatma ile **Çıkış** davranışlarını ayır. Windows sistem tepsisi ve macOS menü çubuğundan durumu göster. Arka planda gereksiz 3B çizimi durdur, etkin OSC akışını sürdür. Oturum açılışında başlatma isteğe bağlı olsun.
 - [ ] Kullanıcı ayarlarını işletim sisteminin uygulama verisi klasörüne taşı. Eski `.slots.json`, `.idle.json` ve `.eye.calibration` dosyalarını kullanıcı seçimiyle kopyala. Bozuk dosyayı veya eski profili ezme. Yeni bilgisayarda Bluetooth eşleşmesini ayrıca doğrula.
 - [ ] Çalışan uygulamanın yalnızca bir örneği cihazlara sahip olsun. İkinci başlatma mevcut pencereyi öne getirsin. Kapanışta kamera, titreşim, soketler ve cihazlar serbest kalsın.
