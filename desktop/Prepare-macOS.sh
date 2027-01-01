@@ -41,7 +41,7 @@ cmake -S "$copy" -B "$vendor/build" -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
 cmake --build "$vendor/build" --target psmoveapi --parallel 2
 lib="$vendor/libpsmoveapi.dylib"
 cp "$vendor/build/libpsmoveapi.dylib" "$lib"
-lipo -verify_arch arm64 "$lib"
+lipo "$lib" -verify_arch arm64
 codesign --force --sign - --timestamp=none "$lib"
 cp "$src/COPYING" src-tauri/resources/PSMoveAPI-LICENSE.txt
 cp "$hid/LICENSE-bsd.txt" src-tauri/resources/HIDAPI-LICENSE.txt

@@ -21,7 +21,7 @@ case "$edition" in
     *) exit 2 ;;
 esac
 for binary in "$files"/MacOS/* "$files"/Frameworks/*.dylib; do
-    lipo -verify_arch arm64 "$binary"
+    lipo "$binary" -verify_arch arm64
     xcrun vtool -show-build "$binary" | awk '$1=="minos" { count++; if ($2+0>13.0) exit 1 } END { if (!count) exit 1 }'
     codesign --verify --strict "$binary"
     # Permit platform dependencies and only the two packaged libraries.
