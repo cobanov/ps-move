@@ -1,75 +1,74 @@
+<div align="center">
+
 # Move Studio
 
-Use two PS3 Move controllers as pressure-sensitive 3D brushes, motion controllers for games, or live inputs for an installation. Move Studio runs on Windows and streams data to Python and TouchDesigner on the same PC.
+**Paint in 3D, play with two blades and send motion to TouchDesigner with your PS3 Move controllers.**
 
-[Play in the browser](https://psmove.cobanov.dev/play/) · [Watch the demo](https://psmove.cobanov.dev/#inside) · [Website](https://psmove.cobanov.dev) · [Download source](https://github.com/cobanov/ps-move/archive/refs/heads/main.zip) · [Air Paint](painting/README.md) · [OSC reference](docs/OSC.md)
+[![Download ZIP](https://img.shields.io/badge/Download-ZIP-58ddcc)](https://github.com/cobanov/ps-move/archive/refs/heads/main.zip)
+![Windows 11 x64](https://img.shields.io/badge/Windows_11-x64-3577ce)
+![Python 3.12](https://img.shields.io/badge/Python-3.12-ffcf57?logo=python&logoColor=white)
+[![MIT license](https://img.shields.io/badge/License-MIT-e65894)](LICENSE)
 
-![Two strokes drawn simultaneously with real PS Move controllers in Air Paint](www/img/paint.png)
+[**Install**](#install) · [Watch the demo](https://psmove.cobanov.dev/#inside) · [Play Neon Hat](https://psmove.cobanov.dev/play/) · [Controls](#controls) · [Tools](#tools) · [Türkçe](README.tr.md)
 
-**Start with Bluetooth.** A single wand is enough to inspect buttons, trigger pressure, battery, accelerometer, gyroscope, magnetometer and orientation. Add a second for two-handed play. Add a PS Eye to record the position of each lit sphere.
+<a href="https://psmove.cobanov.dev/#inside"><img src="docs/tracking.gif" alt="Two recorded Move controller paths alongside the corresponding accelerometer and gyroscope graphs" width="820"></a>
 
-## Neon Hat in the browser · experimental
+</div>
 
-If Windows already recognizes your ZCM1 over Bluetooth, try [Neon Hat](https://psmove.cobanov.dev/play/) in desktop Chrome or Edge. You can skip Python, the desktop bridge and camera for this game.
+One Bluetooth controller is enough to get started. Turn your wrist to rotate the 3D model, squeeze the trigger to see its pressure, then pick a colour for the sphere. Add a PlayStation Eye to track where your hands move in space.
 
-1. Disconnect USB, tap PS and check that the controller connects to Windows.
-2. Click **Kol bağla** on the game page and choose the motion controller in the browser picker. Set it down for one second to let the game zero the gyroscope. Wait for a report rate and the ready message.
-3. To use both hands in Neon Hat, click **İkinci kolu bağla** and select a different controller. Hold the wands facing forward. Press MOVE to start preparation, then MOVE on each hand to centre it.
-4. MOVE resets aim in play. Start pauses the round. **Bağlantıyı kes** releases the browser handles. If the picker is empty, check OS pairing, browser support and whether another application owns the device.
+**Already paired with Windows?** [Play Neon Hat in Chrome or Edge](https://psmove.cobanov.dev/play/) without installing Move Studio. Unplug USB, tap PS, click **Kol bağla** and choose the controller. Hold it still for one second. Repeat with **İkinci kolu bağla** for a second blade.
 
-The [WebHID](https://developer.chrome.com/docs/capabilities/hid) path reads input locally with your permission. The first pairing still requires writing the host Bluetooth address over USB using the [pairing workflow](https://psmoveapi.readthedocs.io/en/latest/pairing.html). The [Web Bluetooth API](https://developer.chrome.com/docs/capabilities/bluetooth) targets BLE devices and cannot do this Classic Bluetooth setup. The browser estimates orientation with a stationary bias and approximate gyro gains. Use the desktop version for optical tracking, calibrated motion, OSC, lamp and rumble controls. The report decoder was checked against physical ZCM1 input. End-to-end WebHID hardware compatibility is still under test.
+## Install
 
-## Get moving
+Tested on Windows 11 Pro x64 with Intel Wireless Bluetooth, two first-generation **ZCM1** controllers and a PS3 Eye. Other controller revisions and Bluetooth adapters are unverified.
 
-Tested with Windows 11 Pro x64, Intel Wireless Bluetooth using the Windows stack, two ZCM1 wands and one PS3 Eye. Other adapters and controller revisions are unverified.
-
-1. Charge the wands. Use a Mini-USB **data** cable. One cable is enough.
-2. Install [Python 3.12 x64](https://www.python.org/downloads/windows/) with the Windows launcher. Extract the ZIP into a writable folder. Open a terminal in that folder and run the following command.
+1. [Download the ZIP](https://github.com/cobanov/ps-move/archive/refs/heads/main.zip) and extract it to a writable folder. Install [Python 3.12 x64](https://www.python.org/downloads/windows/) with the Windows launcher.
+2. Open PowerShell in the folder containing `setup.py` and run the following command.
 
    ```powershell
    py -3.12 setup.py
    ```
 
-   Setup creates `.venv`, installs the pinned Python dependencies and downloads the verified Windows build of [PS Move API 4.0.12](https://github.com/thp/psmoveapi/releases/tag/4.0.12) into `vendor`. You do not need a separate tracking service.
+3. Connect **one charged controller** with a Mini-USB **data** cable. Right-click `Pair.cmd` and choose **Run as administrator**. When prompted, unplug USB and tap the small PS button every couple of seconds until connected. Repeat for the second controller.
+4. Double-click `Start.cmd` as your regular user. Open [Move Studio](http://127.0.0.1:8765/) if needed. Look for **Bluetooth** and a live reading in Hz. Squeeze T to check the trigger bar.
 
-3. Connect **one** wand over USB. Right-click `Pair.cmd` and choose **Run as administrator**. Wait for the unplug prompt, disconnect the cable, then tap the small PS button every couple of seconds until connected. Repeat for the other wand.
-4. Double-click `Start.cmd` as your regular user. Open [Move Studio](http://127.0.0.1:8765/) if the window does not appear. Confirm the Bluetooth label, a changing report rate and a response when you squeeze T.
+<details>
+<summary>What setup and pairing change</summary>
 
-Pairing writes the PC's Bluetooth address to that wand. Returning to a console requires pairing again. The helper can temporarily change radio visibility and incoming connections, then attempts to restore their previous state. It requests admin access for the Move-specific Windows HID reconnect setting (`VirtuallyCabled`). Check the restoration result in the console. Setup installs no Bluetooth or camera drivers.
+Setup creates `.venv`, installs pinned dependencies and downloads a checksum-verified [PS Move API 4.0.12](https://github.com/thp/psmoveapi/releases/tag/4.0.12) build into `vendor`. It installs no drivers. You can run Studio without a separate tracking service.
 
-![Move Studio showing two wands, live graphs and camera controls](www/img/studio.png)
+[Pairing](https://psmoveapi.readthedocs.io/en/latest/pairing.html) writes the PC’s Bluetooth address to the controller. Pair it again to return to a console. The helper uses administrator access for the Move-specific Windows HID reconnect setting (`VirtuallyCabled`). It can temporarily change radio visibility and incoming connections. Check the console for the result of restoring the original settings.
 
-### Get a comfortable neutral pose
+</details>
 
-Hold the wand upright, buttons facing you. **Recenter** or **Start + Select** for 0.7 seconds resets heading. **Full** sets the entire current orientation as upright, including tilt. Heading can drift over time. The sphere supplies a position, so it cannot independently correct the wand's twist.
+## What you can do
 
-**Idle light** turns off the sphere when the controller rests. Bluetooth reports continue. To turn off a wand, hold the small PS button for about ten seconds until the status light goes out. Tap PS to reconnect. Use **Stop bridge** to release the devices when switching apps.
-
-## Add the camera
-
-Air Paint needs this step. The dashboard and Neon Hat in orientation mode work without it.
-
-1. Connect the PS Eye directly to the PC. The tested camera used iPi Soft WinUSB on **the camera interface only** (USB `1415:2000`, interface `00`). Check Device Manager before making changes. Leave the microphone, Bluetooth adapter and other USB devices alone.
-2. Install Visual Studio 2022 Build Tools with Desktop development with C++ and the Windows SDK. Open **x64 Native Tools Command Prompt for VS 2022** in the project folder and run `py -3.12 setup.py --eye`. This builds the camera helpers using [PS3EYEDriver](https://github.com/zelmon64/PS3EYEDriver/tree/c8d80a6f705c0a40887d60963991fc92c46530be) and [libusb 1.0.30](https://github.com/libusb/libusb/releases/tag/v1.0.30).
-3. Place the camera near the centre of the display facing your hands. Enable **PS Eye**. Leave room around both wands and keep the spheres separated in the image.
-4. Select one visible wand. Hold its sphere at the centre of the image, **50 cm from the lens to the centre of the sphere**. Enter `50` in the centimetre field and click **Calibrate depth**. One measurement sets the shared camera scale. Repeat after changing the lens setting.
-
-Single-camera depth is estimated from apparent sphere size. Direct sunlight, overlapping spheres and clipping at the edge of the frame can interrupt tracking. The dashboard dims the last known position during loss and eases back on recovery. Use the validity flags for input.
-
-## Make something
-
-| Project | Try it |
+| [Air Paint](painting/README.md) | [Neon Hat](https://psmove.cobanov.dev/play/) |
 | --- | --- |
-| [Air Paint](painting/README.md) | Open `painting/AirPaint.toe` in TouchDesigner or run `Paint.cmd`. Squeeze both triggers, rotate the drawing with Triangle and save with Circle. |
-| [Neon Hat](http://127.0.0.1:8765/ui/games.html) | Select **Neon Hat** in the dashboard. Slice the cubes with one or two controllers. Menus are in Turkish. |
-| [OSC](docs/OSC.md) | Listen on `127.0.0.1:9000` for two independent streams. |
-| [Python](client.py) | Run `.venv\Scripts\python.exe client.py` while Studio is open. The client shares the running bridge. |
+| Draw with both hands. Each trigger controls one brush. Rotate your drawing to see the depth. | Move each wrist to steer a blade. Match the cube’s colour and cut in the arrow direction when the ring appears. |
+| <img src="docs/air-paint.gif" alt="A saved drawing replayed in turquoise and pink, then rotated in 3D" width="400"> | <img src="docs/neon-hat.gif" alt="A recorded round with two blades cutting neon cubes" width="400"> |
+| [Set up the camera](#add-the-camera), then run `Paint.cmd` or open `painting/AirPaint.toe` in TouchDesigner and press F1. | Play in the browser or open **Neon Hat** in [Studio](http://127.0.0.1:8765/ui/games.html). Choose one controller or **Çift kılıç** for both. |
 
-![Neon Hat, the two-handed slicing game](www/img/arcade.png)
+## Controls
 
-### Read a live frame from Python
+| Where | Control | Action |
+| --- | --- | --- |
+| Studio | **Recenter** or hold Start + Select for 0.7 s | Reset heading. Hold the wand upright with the buttons facing you. |
+| Studio | **Full** | Make the current pose upright, including tilt. |
+| Air Paint | Hold T | Draw with that hand. Release to end the stroke. |
+| Air Paint | Square / Cross | Undo the last stroke / clear that hand’s strokes. |
+| Air Paint | Triangle / Circle | Toggle orbit / save both colours as PNG and JSON to `Pictures\Move Studio`. |
+| Neon Hat | MOVE | Enter preparation, then press once per hand to centre each blade. During play, recenter that hand. |
+| Neon Hat | Start | Pause or resume. |
+| Controller | Hold PS for about 10 s | Power off when the red light goes out. Tap PS to reconnect. |
 
-Save this alongside `client.py` and use the project interpreter.
+## Tools
+
+- **[Dashboard](http://127.0.0.1:8765/)** shows battery, buttons, trigger pressure, orientation and live accelerometer, gyroscope and magnetometer graphs. Test vibration and change sphere colours here.
+- **[OSC](docs/OSC.md)** sends each controller’s data to `127.0.0.1:9000` over UDP. Try `/move/0/trigger` for the first hand or `/move/1/quat` for the second.
+- **[TouchDesigner](touchdesigner.py)** creates a receiver in an empty network. Paste the script into a Text DAT and run it once. Close that receiver before opening Air Paint on the same port.
+- **[Python](client.py)** reads the running bridge. Run `.venv\Scripts\python.exe client.py` or try this snippet from the project folder with the same interpreter.
 
 ```python
 from client import state
@@ -77,21 +76,43 @@ from client import state
 for wand in state()["devices"]:
     sample = wand.get("data")
     if sample:
-        print(wand["id"], sample["trigger"], sample["quat"])
+        print(wand["id"], sample["trigger"], sample.get("quat"))
 ```
 
-For continuous input, iterate over `client.updates()` with `async for`. The dashboard, WebSocket and OSC default to loopback. Keep them local. The hosted game is a separate, read-only WebHID client. It never opens a connection to the desktop bridge.
+For a continuous stream, use `async for` with `client.updates()`. Keep the dashboard, WebSocket and OSC endpoints on loopback.
 
-## Troubleshooting
+## Good to know
 
-- **USB preview but no inputs** — Unplug and connect over Bluetooth. If the red light stays dark, charge longer before retrying. USB can drive the sphere and motor without live input.
-- **No camera image** — Close other camera readers, check the video interface and try a direct USB port. Ensure the optional build succeeded.
-- **Two cursors but no strokes** — Check for two visible tracking rings and movement on both trigger bars. Only one application should own the OSC input port.
-- **No response after a restart** — Start the bridge once, then briefly press PS on each charged wand.
+- **USB preview** can drive the sphere and vibration. Connect over Bluetooth for live input. If the red light stays dark after unplugging, charge the controller before retrying.
+- **Idle light** turns off the sphere while Bluetooth reports continue. Use **Stop bridge** to release the desktop connection.
+- **Browser play** uses [WebHID](https://developer.chrome.com/docs/capabilities/hid) with your permission. The game reads the selected controller locally and estimates orientation with approximate gyro gains. First pairing still needs USB. If the picker is empty, check Windows pairing and close any app holding the device exclusively. **Bağlantıyı kes** releases the browser connection.
+- **After a restart**, launch `Start.cmd` once and tap PS on each controller.
+
+## Add the camera
+
+Air Paint needs a PS Eye. You can use the dashboard and play Neon Hat in **Yön** mode with the camera off.
+
+1. Connect the PS Eye directly to the PC. Check Device Manager. The tested setup uses iPi Soft WinUSB on **the camera interface only** (USB `1415:2000`, interface `00`). Leave the microphone, Bluetooth adapter and other USB devices untouched.
+2. Install Visual Studio 2022 Build Tools with **Desktop development with C++** and the Windows SDK. Run `py -3.12 setup.py --eye` from the project folder in **x64 Native Tools Command Prompt for VS 2022**. This builds the helpers with [PS3EYEDriver](https://github.com/zelmon64/PS3EYEDriver/tree/c8d80a6f705c0a40887d60963991fc92c46530be) and [libusb 1.0.30](https://github.com/libusb/libusb/releases/tag/v1.0.30).
+3. Place the camera near the centre of the display facing your hands. Enable **PS Eye** in Studio. Keep the two spheres apart in the preview.
+4. Select a visible controller. Hold its sphere in the middle of the image, **50 cm from the lens to the sphere centre**. Enter `50` and click **Calibrate depth**. Both controllers share the scale. Repeat after changing the lens setting.
+
+<details>
+<summary>Camera or brush missing?</summary>
+
+For a blank preview, close other camera readers, try a direct USB port and check the optional build. For missing strokes, check the tracking rings and both trigger bars. Run one canvas at a time. The standalone canvas reads the WebSocket and the TouchDesigner project listens on UDP 9000.
+
+</details>
+
+## How tracking works
+
+The controller reports motion over Bluetooth. The bridge estimates orientation as a quaternion (W, X, Y, Z). Heading can drift. A single glowing sphere gives a position but cannot tell how the handle twists.
+
+The camera estimates depth from the sphere’s apparent size. If the spheres overlap or leave the frame, Studio dims the last position and eases back on recovery. In your own projects, [check the pose flags](docs/OSC.md) before drawing so a tracking gap doesn’t leave a stray line.
 
 ## Development
 
-Run these checks from the repository root after setup. The JavaScript tests require Node.js. They cover interaction logic and do not verify hardware.
+Run the tests from the repository root after setup. The JavaScript tests require Node.js. Hardware checks are separate.
 
 ```powershell
 .venv\Scripts\python.exe -B -m unittest discover -s tests
@@ -99,14 +120,12 @@ node tests/games.mjs
 node tests/test-preview.mjs
 ```
 
-See [website development](DESIGN.md) for the interactive controller model and static site.
+See [DESIGN.md](DESIGN.md) for the website, interactive controller model and Neon Hat build.
 
-## Credits and license
+## License
 
-Original code is available under the [MIT license](LICENSE). Dependencies retain their own licenses. The Windows runtime and camera libraries are fetched separately. TouchDesigner is separate software from [Derivative](https://derivative.ca/).
+[MIT](LICENSE) for Move Studio’s original code. Dependencies retain their own licenses. The Windows runtime and camera libraries are downloaded separately. TouchDesigner is available from [Derivative](https://derivative.ca/).
 
-- [Three.js](ui/THREE-LICENSE.txt) for rendering.
-- [Stageshow](web/hero/kit/LICENSE) for reduced-motion support. [React and bundled notices](www/hero/hero.js.LEGAL.txt).
-- [Geist](www/fonts/geist-LICENSE.txt) and [Geist Mono](www/fonts/geist-mono-LICENSE.txt) from Vercel.
+[Three.js](ui/THREE-LICENSE.txt) · [Stageshow](web/hero/kit/LICENSE) · [React and bundled notices](www/hero/hero.js.LEGAL.txt) · [Geist](www/fonts/geist-LICENSE.txt) · [Geist Mono](www/fonts/geist-mono-LICENSE.txt)
 
 Independent community project. PlayStation and PlayStation Move are trademarks of Sony Interactive Entertainment.
