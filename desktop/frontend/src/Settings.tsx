@@ -94,9 +94,13 @@ export function Settings({
               </span>
               <small>
                 {d.stats?.intervals &&
-                  "p95 " + d.stats.intervals.p95Ms.toFixed(1) + " ms · "}
+                  "Ortanca " +
+                    d.stats.intervals.medianMs.toFixed(1) +
+                    " ms · p95 " +
+                    d.stats.intervals.p95Ms.toFixed(1) +
+                    " ms · "}
                 {d.stats?.sequenceJumps} sıra atlaması · {d.stats?.repeats}{" "}
-                tekrar
+                tekrar · {d.stats?.streamBreaks ?? 0} kesinti
               </small>
             </div>
           ))}

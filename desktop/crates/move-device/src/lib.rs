@@ -26,6 +26,7 @@ pub fn pressed(mut down: impl FnMut(&str, u32) -> bool) -> String {
 }
 
 mod optical;
+pub use optical::Detector;
 pub mod osc;
 #[cfg(all(target_os = "windows", target_arch = "x86_64"))]
 pub mod pair;

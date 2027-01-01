@@ -62,7 +62,8 @@ export interface Device {
   stats?: {
     sequenceJumps: number;
     repeats: number;
-    intervals?: { medianMs: number; p95Ms: number } | null;
+    streamBreaks?: number;
+    intervals?: { medianMs: number; p95Ms: number; maxMs?: number } | null;
   };
   data: Sample | null;
 }

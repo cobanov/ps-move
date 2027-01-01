@@ -146,7 +146,7 @@ fn run() -> tauri::Result<()> {
 fn main() {
     if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--check-package")) {
         // No windows, profile reads, sockets or device enumeration in this mode.
-        if server::check_package().is_err() || move_device::native::verified_sdk().is_err() {
+        if server::check_package().is_err() || move_device::native::check_linkage().is_err() {
             std::process::exit(2);
         }
         return;

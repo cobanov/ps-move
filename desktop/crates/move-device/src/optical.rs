@@ -25,7 +25,8 @@ impl Ball {
     fn update(&mut self, best: Option<(f64, [f64; 3])>, t: f64, f: f64) {
         self.point = Value::Null;
         let Some((quality, [mut u, mut v, mut d])) = best else {
-            self.prev = None;
+            // Retain only the recent search anchor for jump rejection. The
+            // published point is null and reacquisition still needs three hits.
             self.history.clear();
             return;
         };
@@ -87,37 +88,54 @@ impl Ball {
         Ok(f)
     }
 }
+mod contours;
+use contours::{Candidate, Regions};
 // OpenCV-compatible hue (0..180). Label cyan and magenta in a single pass.
 fn label([b, g, r]: [u8; 3]) -> u8 {
     let peak = b.max(g).max(r) as i32;
     let delta = peak - b.min(g).min(r) as i32;
-    if peak < 70 || delta * 255 < 75 * peak {
+    if peak < 70 || delta == 0 {
+        return 0;
+    }
+    let sat = (delta * ((255 * 4096 + peak / 2) / peak) + 2048) >> 12;
+    if sat < 75 {
         return 0;
     }
     let (b, g, r) = (b as i32, g as i32, r as i32);
-    let h = if peak == r {
-        (30 * (g - b) / delta).rem_euclid(180)
+    let hue = if peak == r {
+        g - b
     } else if peak == g {
-        60 + 30 * (b - r) / delta
+        b - r + 2 * delta
     } else {
-        120 + 30 * (r - g) / delta
+        r - g + 4 * delta
     };
+    let h = ((hue * ((30 * 4096 + delta / 2) / delta) + 2048) >> 12).rem_euclid(180);
     if (48..=112).contains(&h) {
         1
-    } else if h >= 132 || (h <= 7 && peak >= 85 && delta * 255 >= 95 * peak) {
+    } else if h >= 132 || (h <= 7 && peak >= 85 && sat >= 95) {
         2
     } else {
         0
     }
 }
-fn locate(
-    bytes: &mut [u8],
-    mask: &mut [u8],
-    stack: &mut Vec<usize>,
-    balls: &mut [Ball; 2],
-    t: f64,
-    f: f64,
-) {
+/// Reusable detector for the camera worker and offline, in-memory comparisons.
+#[derive(Default)]
+pub struct Detector {
+    regions: Regions,
+    balls: [Ball; 2],
+}
+impl Detector {
+    /// Mirrors a 640 by 480 BGR frame in place, returning the two current observations.
+    pub fn detect(&mut self, bytes: &mut [u8], t: f64, focal: f64) -> Result<[&Value; 2]> {
+        ensure!(
+            bytes.len() == W * H * 3 && t.is_finite() && focal.is_finite() && focal > 0.,
+            "Invalid optical input"
+        );
+        locate(bytes, &mut self.regions, &mut self.balls, t, focal);
+        Ok([&self.balls[0].point, &self.balls[1].point])
+    }
+}
+fn locate(bytes: &mut [u8], regions: &mut Regions, balls: &mut [Ball; 2], t: f64, f: f64) {
     for (row, pixels) in bytes.as_chunks_mut::<{ W * 3 }>().0.iter_mut().enumerate() {
         for x in 0..W / 2 {
             for c in 0..3 {
@@ -125,91 +143,47 @@ fn locate(
             }
         }
         for (x, bgr) in pixels.as_chunks::<3>().0.iter().enumerate() {
-            mask[row * W + x] = label([bgr[0], bgr[1], bgr[2]]);
+            regions.mask[row * W + x] = label([bgr[0], bgr[1], bgr[2]]);
         }
     }
     let mut best = [None, None];
     let mut ranks = [f64::NEG_INFINITY; 2];
-    for i in 0..mask.len() {
-        let id = mask[i];
-        if id == 0 || id > 2 {
-            continue;
-        }
-        let seen = id + 2;
-        mask[i] = seen;
-        let (mut edges, mut brightness, mut saturation) = (0usize, 0usize, 0usize);
-        stack.push(i);
-        let (mut left, mut top, mut right, mut bottom, mut area) = (W, H, 0, 0, 0);
-        while let Some(p) = stack.pop() {
-            let (x, y) = (p % W, p / W);
-            left = left.min(x);
-            top = top.min(y);
-            right = right.max(x);
-            bottom = bottom.max(y);
-            area += 1;
-            let bgr = &bytes[3 * p..3 * p + 3];
-            let hi = *bgr.iter().max().unwrap() as usize;
-            let lo = *bgr.iter().min().unwrap() as usize;
-            brightness += hi;
-            saturation += 255 * (hi - lo) / hi;
-            // Do not join the end of one scanline to the start of the next.
-            for n in [
-                p.wrapping_sub(W),
-                p + W,
-                if x > 0 { p - 1 } else { mask.len() },
-                if x + 1 < W { p + 1 } else { mask.len() },
-            ] {
-                if n >= mask.len() || (mask[n] != id && mask[n] != seen) {
-                    edges += 1;
-                } else if mask[n] == id {
-                    mask[n] = seen;
-                    stack.push(n);
-                }
-            }
-        }
-        if !(20..=24000).contains(&area)
-            || left == 0
-            || top == 0
-            || right >= W - 1
-            || bottom >= H - 1
-        {
-            continue;
-        }
-        let (w, h) = ((right - left + 1) as f64, (bottom - top + 1) as f64);
-        let ratio = w.min(h) / w.max(h);
-        let fill = area as f64 / (w * h);
-        if w.min(h) < 5. || ratio < 0.61 || fill < 0.50 {
-            continue;
-        }
-        let x = (left + right) as f64 * 0.5;
-        let y = (top + bottom) as f64 * 0.5;
-        let d = 2. * (area as f64 / std::f64::consts::PI).sqrt();
-        let k = id as usize - 1;
-        let jump = if let Some([s, u, v, diam]) = balls[k].prev.filter(|a| t - a[0] < 0.15) {
-            let distance = (u - x).hypot(v - y);
-            if t - s < 0.06 && distance > (3. * diam).max(95.) {
+    regions.close();
+    for i in 0..W * H {
+        while regions.next(i) != 0 {
+            let bit = regions.next(i) & regions.next(i).wrapping_neg();
+            let Some(Candidate {
+                x,
+                y,
+                area,
+                fill,
+                circularity,
+                light,
+                sat,
+            }) = regions.candidate(i, bit, bytes)
+            else {
                 continue;
+            };
+            let d = 2. * (area / std::f64::consts::PI).sqrt() + 1.;
+            let k = bit as usize - 1;
+            let jump = if let Some([s, u, v, diam]) = balls[k].prev.filter(|a| t - a[0] < 0.15) {
+                let distance = (u - x).hypot(v - y);
+                if t - s < 0.06 && distance > (3. * diam).max(95.) {
+                    continue;
+                }
+                distance
+            } else {
+                0.
+            };
+            let quality = 0.31 * (fill / 0.84).min(1.)
+                + 0.24 * (circularity / 0.84).min(1.)
+                + 0.27 * (light / 200.).min(1.)
+                + 0.18 * (sat / 200.).min(1.);
+            let rank = quality + 0.09 * (area / 180.).min(1.) - 0.24 * (jump / 65.).min(1.);
+            if quality >= 0.66 && rank > ranks[k] {
+                ranks[k] = rank;
+                best[k] = Some((quality, [x, y, d]));
             }
-            distance
-        } else {
-            0.
-        };
-        // Pixel-edge perimeter on a square grid overestimates a circle by 4/pi.
-        let perimeter = edges as f64 * std::f64::consts::FRAC_PI_4;
-        let circularity = (4. * std::f64::consts::PI * area as f64 / perimeter.powi(2)).min(1.);
-        let light = brightness as f64 / area as f64;
-        let sat = saturation as f64 / area as f64;
-        if circularity < 0.52 || light < 85. {
-            continue;
-        }
-        let quality = 0.31 * (fill / 0.84).min(1.)
-            + 0.24 * (circularity / 0.84).min(1.)
-            + 0.27 * (light / 200.).min(1.)
-            + 0.18 * (sat / 200.).min(1.);
-        let rank = quality + 0.09 * (area as f64 / 180.).min(1.) - 0.24 * (jump / 65.).min(1.);
-        if quality >= 0.66 && rank > ranks[k] {
-            ranks[k] = rank;
-            best[k] = Some((quality, [x, y, d]));
         }
     }
     for (k, b) in balls.iter_mut().enumerate() {
@@ -315,18 +289,18 @@ impl Camera {
         let start = self.start;
         let shared = self.state.clone();
         let preview = self.img.clone();
-        let mut local = [Ball::default(), Ball::default()];
+        let mut detector = Detector::default();
         w.thread = Some(thread::spawn(move || {
             let mut buf = vec![0; W * H * 3];
-            let mut mask = vec![0; W * H];
-            let mut stack = Vec::new();
             let mut times = VecDeque::new();
             let mut sent = -1.;
             while pipe.read_exact(&mut buf).is_ok() {
                 let now = Instant::now();
                 let t = start.elapsed().as_secs_f64();
                 let f = shared.lock().unwrap().focal;
-                locate(&mut buf, &mut mask, &mut stack, &mut local, t, f);
+                if detector.detect(&mut buf, t, f).is_err() {
+                    break;
+                }
                 times.push_back(t);
                 while times.len() > 60 {
                     times.pop_front();
@@ -334,10 +308,10 @@ impl Camera {
                 {
                     let mut s = shared.lock().unwrap();
                     if s.focal != f {
-                        local = Default::default();
+                        detector.balls = Default::default();
                         continue;
                     }
-                    s.balls.clone_from(&local);
+                    s.balls.clone_from(&detector.balls);
                     s.frames += 1;
                     s.last = t;
                     s.hz = (times.len() - 1) as f64 / (t - times[0]).max(0.01);

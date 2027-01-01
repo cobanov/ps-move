@@ -1,13 +1,18 @@
 name: Desktop preview
 on:
   workflow_dispatch:
+  push:
+    branches: [validation/windows-0.1.2]
 permissions:
   contents: read
 jobs:
   windows:
     runs-on: windows-latest
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -16,9 +21,11 @@ jobs:
         run: |
           ./desktop/Prepare.ps1
           npm ci --prefix desktop/frontend
+          if ($LASTEXITCODE) { throw 'Desktop dependencies failed.' }
           npm ci --prefix website
       - name: Build desktop assets and browser game
         run: |
+          $PSNativeCommandUseErrorActionPreference = $true
           npm run build --prefix desktop/frontend
           npm run build --prefix website
           node --test desktop/frontend/test/offline.mjs
@@ -35,6 +42,7 @@ jobs:
       - name: Rust workspace
         working-directory: desktop
         run: |
+          $PSNativeCommandUseErrorActionPreference = $true
           cargo fmt --all --check
           cargo clippy --workspace --locked --all-targets -- -D warnings
           cargo test --workspace --locked
@@ -55,6 +63,8 @@ jobs:
         working-directory: previous/desktop
         shell: pwsh
         run: |
+          # Reuse compiled dependencies only. The old code and assets live in a separate checkout.
+          $env:CARGO_TARGET_DIR = "$env:GITHUB_WORKSPACE/desktop/target"
           ./Prepare.ps1
           npm.cmd ci --prefix frontend
           if ($LASTEXITCODE) { throw 'Previous frontend installation failed.' }
@@ -65,9 +75,10 @@ jobs:
           RUNNER_ENVIRONMENT: ${{ runner.environment }}
         run: |
           $msi = Get-ChildItem artifacts/windows-x64/*-standard/*.msi | Select-Object -First 1
-          $old = Get-ChildItem previous/desktop/target/release/bundle/msi/*.msi | Select-Object -First 1
+          $old = Get-Item -LiteralPath "desktop/target/release/bundle/msi/Move Studio_0.1.0_x64_en-US.msi"
           ./scripts/validation/windows_installer.ps1 -Installer $msi.FullName -PreviousInstaller $old.FullName
   macos-read-only:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4

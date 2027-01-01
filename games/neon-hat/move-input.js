@@ -20,7 +20,7 @@ export function decode(id,view){
 
 // Approximate 80 rpm scale for the first-generation gyros. Browser play
 // estimates the zero rate at rest and does not require a USB calibration file.
-const radians=[5250,4500,5250].map(x=>80*Math.PI/(30*x));
+export const radians=[5250,4500,5250].map(x=>80*Math.PI/(30*x));
 export class MoveInput{
   constructor(session){
     this.session=session;this.frame=0;this.last=null;this.window=[];this.bias=null;
@@ -49,9 +49,7 @@ export class MoveInput{
     }
     this.q=unit(multiply(this.q,[1,...speed.map(v=>v*dt*.5)]));
   }
-  read(id,view,t){
-    const p=decode(id,view);
-    if(!p)return null;
+  track(p,t){
     const gap=this.last===null?0:t-this.last;
     if(gap>250){this.window=[];this.bias=null;this.q=null;this.session++}
     const step=(p.sequence-this.seq+16)%16;
@@ -62,6 +60,11 @@ export class MoveInput{
       const dt=Math.min(3,step||1)/(2*87);
       for(let i=0;i<2;i++)this.integrate(p.accel[i],p.gyro[i],dt);
     }
+    return true;
+  }
+  read(id,view,t){
+    const p=decode(id,view);
+    if(!p||!this.track(p,t))return null;
     for(const k in bits)if(p.buttons[k]&&!this.buttons?.[k])this.presses[k]++;
     this.buttons=p.buttons;
     return {session:this.session,frame:++this.frame,trigger:p.trigger,buttons:p.buttons,

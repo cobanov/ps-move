@@ -123,7 +123,11 @@ impl<'a> Device<'a> {
         }
     }
     fn live(&self, t: f64) -> bool {
-        self.bt && self.window.back().is_some_and(|s| t - s < 0.25)
+        self.bt
+            && self
+                .window
+                .back()
+                .is_some_and(|s| t - s < STALE.as_secs_f64())
     }
     fn light(&self, eye: bool) -> [u8; 3] {
         if self.power.idle {
@@ -179,6 +183,19 @@ impl<'a> Device<'a> {
         let s = &w.stats;
         let t = s.last.as_secs_f64();
         let buttons = s.buttons;
+        if self
+            .window
+            .back()
+            .is_some_and(|p| t - p >= STALE.as_secs_f64())
+        {
+            self.filter = Tracker::default();
+            self.power.wake();
+            self.window.clear();
+            self.opened = t;
+            self.presses.fill(0);
+            self.prior = buttons;
+            self.until = 0.;
+        }
         let trigger = s.trigger;
         let bat = unsafe { (w.api.battery)(w.ptr()) };
         let mut down = json!({});
@@ -192,12 +209,6 @@ impl<'a> Device<'a> {
             presses[*name] = json!(self.presses[i]);
         }
         self.prior = buttons;
-        if self.window.back().is_some_and(|p| t - p >= 0.25) {
-            self.filter = Tracker::default();
-            self.power.wake();
-            self.window.clear();
-            self.opened = t;
-        }
         self.window.push_back(t);
         while t - self.window[0] > 1. {
             self.window.pop_front();
@@ -260,13 +271,14 @@ impl<'a> Device<'a> {
                 .map(|(a, b)| (b - a) * 1000.)
                 .collect::<Vec<_>>();
             dt.sort_by(f64::total_cmp);
-            json!({"medianMs":dt[dt.len()/2],"p95Ms":dt[(dt.len()-1)*95/100]})
+            let n = dt.len();
+            json!({"medianMs":(dt[(n-1)/2]+dt[n/2])*0.5,"p95Ms":dt[(95*n).div_ceil(100)-1],"maxMs":dt[n-1]})
         } else {
             Value::Null
         };
         json!({"id":self.id,"model":"ZCM1","link":if self.bt{"Bluetooth"}else{"USB"},"calibrated":self.wand.calibrated,
  "data":data,"frames":self.wand.stats.reports,"hz":if live{self.hz}else{0.},"color":format!("#{r:02x}{g:02x}{b:02x}"),"output":self.output,"idle":self.power.idle,"pulse":self.until>t,
- "stats":{"intervals":intervals,"sequenceJumps":self.wand.stats.jumps,"repeats":self.wand.stats.repeats}})
+ "stats":{"intervals":intervals,"sequenceJumps":self.wand.stats.jumps,"repeats":self.wand.stats.repeats,"streamBreaks":self.wand.stats.breaks}})
     }
 }
 type Devices<'a> = BTreeMap<usize, Device<'a>>;
@@ -282,7 +294,11 @@ fn scan<'a>(
     let mut seen_usb = std::collections::BTreeSet::new();
     devices.retain(|&id, d| {
         let keep = if d.bt {
-            t - d.opened < 2. || d.live(t)
+            // Stop showing data after 250 ms. Give the existing handle a short
+            // window to recover before closing it. Errors force a fresh open.
+            d.window
+                .back()
+                .map_or(t - d.opened < 2., |last| t - last < 1.)
         } else {
             d.wand.index < count
         };
@@ -445,13 +461,16 @@ pub fn run(
     let mut warning = String::new();
     while !stop.stopped() {
         let t = start.elapsed().as_secs_f64();
-        if t >= discover {
+        // No empty slot when both controllers are streaming. Avoid a blocking
+        // HID enumeration on the thread responsible for the two input queues.
+        if t >= discover && (devices.len() < 2 || devices.values().any(|d| !d.live(t))) {
             warning = scan(&api, &mut devices, &mut settings, t, &mut out)
                 .err()
                 .map(|e| e.to_string())
                 .unwrap_or_default();
-            discover = t + 1.;
+            discover = start.elapsed().as_secs_f64() + 1.;
         }
+        let t = start.elapsed().as_secs_f64();
         for _ in 0..8 {
             let Ok(c) = rx.try_recv() else { break };
             if !c.reply.is_closed() {

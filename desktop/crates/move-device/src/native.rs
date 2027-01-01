@@ -14,6 +14,7 @@ use std::{
 };
 
 const SDK: &str = "psmoveapi-4.0.12-windows-msvc2017-x64";
+const STALE: Duration = Duration::from_millis(250);
 const DLL_SHA256: &str = "b0cf9d566d35d7adf4cdd08829d1ba89b2a8462cf695e3a7456a56d90b2427b7";
 const PROJECT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../..");
 type Handle = *mut c_void;
@@ -80,13 +81,22 @@ pub fn verified_sdk() -> Result<(std::path::PathBuf, File)> {
     ensure!(digest == DLL_SHA256, "DLL digest mismatch");
     Ok((file, input))
 }
+pub fn check_linkage() -> Result<()> {
+    Api::resolve(false).map(drop)
+}
 impl Api {
     fn load() -> Result<Self> {
+        Self::resolve(true)
+    }
+    fn resolve(initialize: bool) -> Result<Self> {
         let (file, _pin) = verified_sdk()?;
         // SAFETY: pinned x64 image, absolute path, system dependencies only. The library
         // outlives all function pointers and every Wand borrows Api for its entire lifetime.
         unsafe {
-            let lib = Library::load_with_flags(file.canonicalize()?, LOAD_LIBRARY_SEARCH_SYSTEM32)?;
+            let lib = Library::load_with_flags(file.canonicalize()?, LOAD_LIBRARY_SEARCH_SYSTEM32)
+                .context(
+                    "PS Move API yüklenemedi. Windows x64 Visual C++ çalışma zamanını kontrol et.",
+                )?;
             let init = *lib.get::<unsafe extern "C" fn(i32) -> i32>(b"psmove_init")?;
             let local = *lib.get::<unsafe extern "C" fn(i32)>(b"psmove_set_remote_config")?;
             let api = Self {
@@ -112,8 +122,10 @@ impl Api {
                 gyro: *lib.get(b"psmove_get_gyroscope_frame")?,
                 _library: lib,
             };
-            ensure!(init(0x04000c) != 0, "PS Move API version mismatch");
-            local(1); // PSMove_OnlyLocal
+            if initialize {
+                ensure!(init(0x04000c) != 0, "PS Move API version mismatch");
+                local(1); // PSMove_OnlyLocal
+            }
             Ok(api)
         }
     }
@@ -193,6 +205,7 @@ struct Stats {
     prev_seq: Option<u8>,
     repeats: u64,
     jumps: u64,
+    breaks: u64,
     reports: u64,
     trigger: u8,
     buttons: u32,
@@ -200,6 +213,11 @@ struct Stats {
 
 impl Stats {
     fn add(&mut self, t: Duration, seq: u8, trigger: u8, buttons: u32) {
+        // A four-bit counter is ambiguous across a disconnected session.
+        if self.prev_seq.is_some() && t.saturating_sub(self.last) >= STALE {
+            self.prev_seq = None;
+            self.breaks += 1;
+        }
         if let Some(prev) = self.prev_seq {
             match seq.wrapping_sub(prev) & 15 {
                 0 => self.repeats += 1,
@@ -366,9 +384,11 @@ mod tests {
         let mut stats = Stats::default();
         assert_eq!(stats.rate(), None);
         for (i, seq) in [14, 15, 0, 0, 3].into_iter().enumerate() {
-            stats.add(Duration::from_secs(i as u64), seq, 0, 0);
+            stats.add(Duration::from_millis(10 * i as u64), seq, 0, 0);
         }
         assert_eq!((stats.jumps, stats.repeats), (1, 1));
-        assert_eq!(stats.rate(), Some(1.0));
+        assert_eq!(stats.rate(), Some(100.0));
+        stats.add(Duration::from_millis(290), 9, 0, 0);
+        assert_eq!((stats.breaks, stats.jumps, stats.repeats), (1, 1, 1));
     }
 }

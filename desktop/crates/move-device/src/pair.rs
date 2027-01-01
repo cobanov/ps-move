@@ -135,7 +135,7 @@ impl Radio {
         );
         Ok(())
     }
-    fn target(&self, id: [u8; 6]) -> Option<BLUETOOTH_DEVICE_INFO> {
+    fn target(&self, id: [u8; 6], inquiry: bool) -> Option<BLUETOOTH_DEVICE_INFO> {
         let mut device = BLUETOOTH_DEVICE_INFO {
             dwSize: size_of::<BLUETOOTH_DEVICE_INFO>() as u32,
             ..Default::default()
@@ -146,7 +146,7 @@ impl Radio {
             fReturnRemembered: 1,
             fReturnUnknown: 1,
             fReturnConnected: 1,
-            fIssueInquiry: 1,
+            fIssueInquiry: i32::from(inquiry),
             cTimeoutMultiplier: 1,
             hRadio: self.handle,
         };
@@ -170,8 +170,18 @@ impl Radio {
     }
     fn connect(&self, id: [u8; 6], stop: &Stop) -> Result<()> {
         let start = Instant::now();
+        let mut next_inquiry = start;
         while start.elapsed() < Duration::from_secs(75) && !stop.stopped() {
-            if let Some(device) = self.target(id)
+            // Prefer cached status over another blocking radio inquiry.
+            let mut target = self.target(id, false);
+            if target.is_none_or(|d| d.fConnected == 0) && Instant::now() >= next_inquiry {
+                target = self.target(id, true);
+                next_inquiry = Instant::now() + Duration::from_secs(3);
+            }
+            if stop.stopped() {
+                break;
+            }
+            if let Some(device) = target
                 && device.fConnected != 0
             {
                 let mut services = [GUID::from_u128(0); 32];
