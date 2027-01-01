@@ -1,6 +1,6 @@
 # Air Paint
 
-**Windows preview 0.1.1** · Select **Air Paint** in the [desktop preview](../../desktop/README.md) and enable PS Eye. The integrated canvas uses the local WebSocket. Use **Çizim aç** to reopen a JSON painting. **PNG + JSON** starts both downloads. Switching tabs or hiding the window keeps the drawing in memory. Export before exiting or refreshing the app. Opening JSON works with the standard package. Live drawing currently needs the private PS Eye package. The separate TouchDesigner project and Python canvas below still use OSC.
+**Windows preview 0.1.2** · Select **Air Paint** in the [desktop preview](../../desktop/README.md) and enable PS Eye. The integrated canvas uses the local WebSocket. Use **Çizim aç** to reopen a JSON painting. **PNG + JSON** starts both downloads. Switching tabs or hiding the window keeps the drawing in memory. Export before exiting or refreshing the app. Opening JSON works with the standard package. Live drawing currently needs the private PS Eye package. The separate TouchDesigner project and Python canvas below still use OSC.
 
 ![A two-handed Air Paint drawing](../../website/public/img/paint.png)
 

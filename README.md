@@ -2,7 +2,7 @@
 
 # Move Studio
 
-**Windows preview 0.1.1** · The [Rust and Tauri desktop](desktop/README.md) runs without Python on Windows x64. [Earlier hardware observations](docs/validation/windows-native-preview.md) cover 0.1.0. The source install below remains the published version. See [0.1.1 compatibility and packaging](docs/validation/windows-0.1.1.md) for the local preview. In **Ayarlar**, select original profile files to import or set the destination OSC port.
+**Windows preview 0.1.2** · The [Rust and Tauri desktop](desktop/README.md) runs without Python on Windows x64. [Earlier hardware observations](docs/validation/windows-native-preview.md) cover 0.1.0. The source install below remains the published version. See [0.1.2 compatibility and packaging](docs/validation/windows-0.1.2.md) for the local preview. In **Ayarlar**, select original profile files to import or set the destination OSC port.
 
 **Paint in 3D, play with two blades and send motion to TouchDesigner with your PS3 Move controllers.**
 

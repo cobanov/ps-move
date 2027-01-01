@@ -2,26 +2,26 @@
 
 **Hedef** — Bir veya iki PS3 Move kolunu bilgisayara bağla, hareketi doğrula ve aynı oturumda TouchDesigner’a veri gönder. Oyun oynamak isteyen, bilgisayarıyla önceden eşleşmiş kolunu desteklenen bir tarayıcıda doğrudan kullanabilsin.
 
-**Durum** — Windows x64 yerel önizleme 0.1.1 · 1 Ocak 2027 · Başlangıç sürümü [`dee2937`](https://github.com/cobanov/ps-move/commit/dee2937a676485ad98e798191435db6e6e5a215f). Aşağıdaki kutular yeni mimaride yapılacak işleri gösterir. Sayısal kabul hedefleri öneridir. Ölçülen değerler ayrı test kayıtlarında tutulur.
+**Durum** — Windows x64 test sürümü 0.1.2 · 1 Ocak 2027 · Başlangıç sürümü [`dee2937`](https://github.com/cobanov/ps-move/commit/dee2937a676485ad98e798191435db6e6e5a215f). Aşağıdaki kutular yeni mimaride yapılacak işleri gösterir. Sayısal kabul hedefleri öneridir. Ölçülen değerler ayrı test kayıtlarında tutulur.
 
 [Ürün](#ürün) · [Mimari](#mimari) · [Uygulama sırası](#uygulama-sırası) · [Kabul testleri](#kabul-testleri) · [Sonraki adımlar](#sonraki-adımlar)
 
 ## Windows önizlemesi · 1 Ocak 2027
 
-`migration/move-core` dalı, `ps-move-core` çalışma ağacı. [0.1.1 denetimi](docs/validation/windows-0.1.1.md) çevrimdışı sonuçları ve sürüm sınırlarını, [0.1.0 ölçümleri](docs/validation/windows-native-preview.md) önceki donanım gözlemlerini içerir. Bir kutu yalnızca birlikte yazılan koşullar tamamlanınca işaretlenir. Fiziksel kabul en son yapılacak.
+[Windows test dalı](https://github.com/cobanov/ps-move/tree/validation/windows-0.1.2) · [0.1.2 ölçüm ve kurulum raporu](docs/validation/windows-0.1.2.md) · [0.1.1 denetimi](docs/validation/windows-0.1.1.md) · [0.1.0 donanım gözlemleri](docs/validation/windows-native-preview.md). Bir kutu yalnızca birlikte yazılan koşullar tamamlanınca işaretlenir. Fiziksel kabul en son yapılacak.
 
 | Aşama | Tamamlanan | Açık kalan |
 | --- | --- | --- |
-| 0 | Önceki sürümde tek ve çift kol, kamera açık ve kapalı ölçümler. 10.972 doğrudan rapor. | Kombine tuş, uzun durgunluk, tekrar bağlantı ve ikinci cihazın sıra atlamaları. |
+| 0 | Önceki sürümde tek ve çift kol, kamera açık ve kapalı ölçümler. 10.972 doğrudan rapor incelendi. İki cihazdaki sıra atlaması sayıları 15 ve 374. | Kombine tuş, uzun durgunluk, tekrar bağlantı ve ikinci cihazın sıra atlamaları. |
 | 1 | Mac mini üzerinde salt okunur USB aracı derlendi. | macOS cihaz denemeleri ve paket çalışması Windows sonrasına kaldı. |
-| 2–3 | Rust cihaz yönetimi, USB hedef kontrolü, eşleşmede aynı cihazın 12 saniye veri göndermesi koşulu, çıkış hataları, kol başına zamanlama ve VQF. 10.622 örnekte yönelim karşılaştırması geçti. | İlk eşleşme ve beş yeniden bağlantı, uyku dönüşü, fiziksel çıktı, sapma ve güç davranışı. Eski kayıt defteri müdahalesi otomatik yapılmıyor. |
-| 4 | Yerel HTTP, WebSocket, ayarlanabilir OSC portu ve TouchDesigner çift tetik örneği. Eski kayıtların saklanan alanlarıyla üretilen 46.301 paket Python ile bayt düzeyinde eşleşti. 18.060 pakette konum ve yönelim birlikteydi. | TouchDesigner’da güncel alıcı, iki tetik ve bir saatlik akış. Kayıtta olmayan kalite ve jiroskop düzeltme alanlarının karşılaştırılması. |
+| 2–3 | Rust cihaz yönetimi, USB hedef kontrolü, eşleşmede aynı cihazın 12 saniye veri göndermesi koşulu, çıkış hataları, kol başına zamanlama ve VQF. İki canlı akış varken düzenli cihaz taraması atlanıyor. 250 ms boyunca veri gelmezse kol canlı görünmüyor. 10.622 örnekte yönelim karşılaştırması geçti. | İlk eşleşme ve beş yeniden bağlantı, uyku dönüşü, fiziksel çıktı, sapma ve güç davranışı. Eski kayıt defteri müdahalesi otomatik yapılmıyor. |
+| 4 | Yerel HTTP, WebSocket, ayarlanabilir OSC portu ve TouchDesigner çift tetik örneği. Eski kayıtların saklanan alanlarıyla üretilen 46.301 paket Python ile bayt düzeyinde eşleşti. 18.060 pakette konum ve yönelim birlikteydi. Ayrı karedeki pozun reddi ve zaman aşımı testi geçti. | TouchDesigner’da güncel alıcı, iki tetik ve bir saatlik akış. Kayıtta olmayan kalite ve jiroskop düzeltme alanlarının karşılaştırılması. |
 | 5 | Tauri 2, React ve TypeScript paneli, ortak 3B modeller, tepsi, isteğe bağlı başlangıç, seçilen eski ayarları yedekleyip aktarma. Üç pencere boyutu Edge’de denendi. | Temiz kullanıcı oturumu, paketli uygulamada başlatma, gizleme ve çıkış. |
-| 6 | WebHID ve yerel akış için ortak TypeScript tanımı, isteğe bağlı tarayıcı çıkışı. Neon Hat kontrolleri ve site derlemesi geçti. | Tarayıcıdan iki kol çıkışı, eşzamanlı kullanımı değerlendirme ve ham raporlarla WASM kararı. |
-| 7 | PS Eye gözetimi, 100 ms geçerlilik, takip kaybında soluk son konum, Air Paint oturumunu koruma. Eski iki elli çizim açıldı, sekme ve görünürlük değişimi sonrasında JSON karşılaştırıldı, PNG çıktı alındı. | Mesafe hatası, aynı girdide OpenCV karşılaştırması, iki elle yeni çizim ve WebView2 kaydı. |
-| 8 | Kamerasız ve özel PS Eye sürümleri için MSI, taşınabilir klasör, ZIP, SHA-256, bağımlılık listesi ve çevrimdışı paket kontrolü. Temiz kurulum, yükseltme ve geri dönüş iş akışı yazıldı. | Ayrı Windows ortamında iş akışını çalıştırma, imza sertifikası, dağıtım koşulları ve sınırlı beta. |
+| 6 | WebHID ve yerel akış için ortak TypeScript tanımı, isteğe bağlı tarayıcı çıkışı. Neon Hat kontrolleri ve site derlemesi geçti. 10.622 raporda ortak WASM filtresi Python VQF referansına JavaScript filtresinden daha yakındı. | Ham WebHID kalibrasyonu, tarayıcı yükleme süresi, iki kol çıkışı ve eşzamanlı kullanım. Canlı oyun şimdilik JavaScript kullanıyor. |
+| 7 | PS Eye gözetimi, 100 ms geçerlilik, takip kaybında soluk son konum, Air Paint oturumunu koruma. Eski iki elli çizim açıldı, sekme ve görünürlük değişimi sonrasında JSON karşılaştırıldı, PNG çıktı alındı. 450 karede 900 görünürlük kararı OpenCV ile aynıydı. Rust üzerinden OpenCV denemesi daha yavaştı ve 83 MB ek DLL gerektirdi. | Gerçek mesafe hatası, iki elle yeni çizim ve WebView2 kaydı. |
+| 8 | Kamerasız ve özel PS Eye sürümleri için MSI, taşınabilir klasör, ZIP, SHA-256, bağımlılık listesi ve çevrimdışı paket kontrolü. 293 Cargo kaydı ve bileşen bildirimleri paketlendi. GitHub’ın temiz Windows koşucusunda ilk kurulum, kaldırma, 0.1.0 → 0.1.2 → 0.1.0, ayar ve dosya koruması [iki aşamalı denetimin son çalıştırmasında](https://github.com/cobanov/ps-move/actions/runs/53170473974) geçti. | Geliştirici araçları olmayan Windows’ta tam arayüz kontrolü, imza sertifikası, dağıtım incelemesi ve sınırlı beta. |
 
-Önceki Python sürümü ve herkese açık indirme adresi korunuyor. Yeni önizlemenin fiziksel kabul tablosunda tüm aşamaları geçen senaryo henüz yok.
+Önceki Python sürümü ve herkese açık indirme adresi korunuyor. PKG-01’in kurulum bölümü geçti. GitHub koşucusunda WebView2 ve geliştirme araçları hazır olduğu için temiz son kullanıcı sistemi kontrolü açık. Yeni önizlemenin fiziksel kabul tablosunda tüm aşamaları geçen senaryo henüz yok.
 
 ## Ürün
 
@@ -118,7 +118,8 @@ Aşağıdaki hedefler önerilen dizinlerdir. Mevcut kaynaklar aşama aşama taş
 
 - [x] `desktop/` altında Cargo çalışma alanı oluştur. İlk çıktı geliştiriciye yönelik bir komut satırı aracı olsun. Henüz arayüz veya paketleyici ekleme.
 - [ ] [PS Move API 4.0.12](https://github.com/thp/psmoveapi/releases/tag/4.0.12) ile gerekli C çağrılarını izole et. Sürüm, mimari, dosya bütünlüğü, yeniden dağıtım izni ve cihaz tutamaçlarının hata halinde bırakıldığını doğrula. HIDAPI’yi yalnızca gereken düşük seviyeli işlemlerde kullan.
-- [ ] Algılama, açma, rapor okuma, çıkış gönderme ve kapatma işlemlerini tek cihaz yöneticisinde topla. Windows ve macOS eşleştirme kodunu ortak hareket hesabından ayır.
+- [x] Windows’ta algılama, açma, rapor okuma, çıkış gönderme ve kapatma işlemlerini tek cihaz yöneticisinde topla. Eşleştirmeyi ortak hareket hesabından ayır.
+- [ ] macOS eşleştirme ve cihaz erişimini aynı ayrımla uygula.
 - [ ] Windows’ta mevcut USB doğrulamasını, HID hizmeti kontrolünü ve yeniden bağlanmayı koru. Birden fazla adaptör veya belirsiz hedef varsa otomatik yazma yapma. Geçici radyo ayarlarını hata ve iptal durumunda da geri yükle.
 - [ ] Yükseltilmiş yetkiyi yalnızca gerçekten gereken eşleştirme adımında iste. Normal paneli yönetici olarak çalıştırma. Ayrı bir eşleştirme programı indirtme.
 - [ ] Kullanılabilirlik durumlarını ayır. USB önizlemesi, Bluetooth bağlı ama rapor bekliyor, canlı veri, ışık tasarrufu, bağlantı kaybı ve yeniden bağlantı kullanıcıya farklı görünmeli.
@@ -179,18 +180,19 @@ Bu aşamayı görsel arayüzden önce tamamla. İlk uçtan uca örnek, sol tetik
 - [x] Paylaşılan TypeScript giriş tanımına veri kaynağı, model, kalibrasyon, yetenekler, zaman, geçerlilik ve bağlantı durumunu ekle. Doğrudan WebHID ile yerel köprünün sunduğu verileri ayrı belirt. Desteklenmeyen bir komuta açık hata döndür.
 - [ ] RGB ve titreşimin doğrudan tarayıcıdan yazılmasını iki farklı fiziksel kolda dene. WebHID erişimi tek başına çıktı desteğine kanıt sayılmayacak.
 - [ ] Masaüstüyle tarayıcının aynı anda bağlantısını Windows ve macOS’ta ayrı değerlendir. Cihaz erişimi çakışırsa diğer bağlantıyı izinsiz kapatma.
-- [ ] WASM kararını gerçek ölçümle ver. Mevcut JavaScript filtresini ve ortak hesaplama modülünü aynı hareket kaydıyla karşılaştır. Doğruluk veya bakım avantajı gösterilemezse ek derleme zinciri kurma.
+- [x] WASM kararını gerçek ölçümle ver. Mevcut JavaScript filtresini ve ortak hesaplama modülünü aynı hareket kaydıyla karşılaştır. Doğruluk veya bakım avantajı gösterilemezse ek derleme zinciri kurma.
 
 **Bittiğinde** yalnızca tarayıcıyla oynama ve yalnızca Studio ile TouchDesigner kullanma birbirinden bağımsız çalışmalı. Oyun dalındaki değişiklikler kendi testleriyle birleştirilmeli.
 
 ### 7. PS Eye ve Air Paint özelliklerini taşı
 
 - [ ] Kamera sürecini ayrı tut. Önce mevcut [C++ yardımcıları](native/ps-eye/) ve kayıtlı gözlemlerle uyumluluğu ölç. macOS’ta kamera erişimi ve paketlenmiş yardımcıyı ayrıca doğrula. Kamera açılmazsa yönelim ve OSC devam etsin.
-- [ ] Optik takip için Rust üzerinden OpenCV kullanımını dene. Paket boyutunu, derleme desteğini, işlemci yükünü ve ölçüm gecikmesini kaydet. Çalışan C++ katkısını yalnızca gerekçesi varsa değiştir.
+- [x] Optik takip için Rust üzerinden OpenCV kullanımını dene. Paket boyutunu, derleme desteğini, işlemci yükünü ve ölçüm gecikmesini kaydet. Çalışan C++ katkısını yalnızca gerekçesi varsa değiştir.
 - [ ] Önizleme, pozlama, iki renkli küre takibi ve ortak derinlik ölçeğini taşı. Lens ile küre merkezi arasında 50 cm kullanarak ayarla. 75 ve 100 cm’de tekrar ölç. Her mesafedeki hatayı ayrı bildir.
 - [x] Optik gözlem için mevcut 100 ms tazelik sınırını koru. Kısa kayıpta arayüz son konumu soluk göstersin ve geri dönüşü yumuşatsın. Ölçüm geçersizken OSC’ye geçerli konum yazma.
 - [ ] [Air Paint](examples/air-paint/README.md) için iki tetikle aynı anda çizim, el bazında geri alma ve temizleme, yörüngede dönüş, PNG ve JSON kaydını doğrula. 150 ms zaman aşımını koru. Kayıp sonrası yeni çizgi başlat.
-- [ ] Bağımsız tuvali TypeScript ve Three.js ile Studio’ya taşı. Mevcut JSON kayıtlarını yeniden açmayı dene. TouchDesigner projesi kendi Python ortamında çalışmaya devam edebilsin. Eski bağımsız aracı eşdeğer sonuç alınana kadar sakla.
+- [x] Bağımsız tuvali TypeScript ve Three.js ile Studio’ya taşı. Mevcut iki elli JSON kaydını açıp tekrar dışa aktar. Eski bağımsız aracı eşdeğer sonuç alınana kadar sakla.
+- [ ] TouchDesigner projesinin kendi Python ortamında yeni köprüyle çalıştığını doğrula.
 
 **Bittiğinde** kısa örtme, bir saniyelik kayıp, iki kürenin kesişmesi ve kamera bağlantısının kesilmesi ayrı ayrı denenmeli. Eski ve yeni konum arasında istenmeyen çizgi oluşmamalı. Her iki elin basınçlı noktaları kaydedilen dosyada bulunmalı.
 
@@ -198,7 +200,8 @@ Bu aşamayı görsel arayüzden önce tamamla. İlk uçtan uca örnek, sol tetik
 
 - [ ] [Dağıtım sürecini](https://v2.tauri.app/distribute/) Windows x64 için imzalı MSI, doğrulanan macOS mimarileri için imzalı ve noter onaylı uygulama içeren DMG üretecek şekilde hazırla. İlk kurulum ile sonraki çevrimdışı kullanımı ayrı test et.
 - [ ] PS Move API, HIDAPI, VQF, kamera araçları, OpenCV, libusb, WebView ve arayüz bağımlılıkları için sürüm, lisans, mimari ve dağıtım koşullarını kaydet. Ürün paketinde Python yorumlayıcısı, pip, sanal ortam veya kullanıcıya ait kayıt bulunmadığını kontrol et.
-- [ ] Derleme işlerini Windows ve macOS için ayır. Rust biçimlendirme, Clippy, birim testleri, TypeScript tür kontrolü, tarayıcı derlemesi, sözleşme testleri ve paket açılış kontrolünü otomatikleştir. Fiziksel cihaz testlerini ayrı raporla.
+- [x] Windows ve macOS işlerini ayır. Windows için biçimlendirme, Clippy, birim testleri, TypeScript tür kontrolü, tarayıcı derlemesi, poz geçerliliği, paket içeriği ve kurulu uygulamanın çevrimdışı kontrolünü otomatikleştir.
+- [ ] macOS uygulama paketini, Windows’taki kullanıcı arayüzü açılışını ve canlı donanım sonuçlarını ayrı raporla.
 - [ ] İmzalama anahtarlarını depo dışında tut. Paket sürümünü, sağlama toplamını, desteklenen donanımı ve bilinen sorunları yayın notlarına ekle. Otomatik güncelleme açılmadan önce imza doğrulamasını ve başarısız güncellemeyi test et.
 - [x] İngilizce ve [Türkçe kılavuzları](docs/README.tr.md), [OSC belgesini](docs/OSC.md), [Air Paint kurulumunu](examples/air-paint/README.md) ve web sitesini aynı sürümle güncelle. **Tarayıcıda oyna** ve **Move Studio’yu indir** akışlarını ayrı tut.
 - [ ] Önce sınırlı bir beta yayınla. Yükseltme, kaldırma, önceki sürüme dönme ve ayarların korunması denemelerinden sonra indirme bağlantısını değiştir. Desteklenmeyen Mac yapılandırmasını indirme ekranında açıkça belirt.
@@ -236,7 +239,7 @@ node tests/test-preview.mjs
 
 ## Sonraki adımlar
 
-1. İmzalama ve bağımlılık incelemesini tamamla. Yalıtılmış Windows ortamında PKG-01 iş akışını çalıştır. Geçene kadar genel indirme bağlantısını koru.
-2. Ham WebHID verisi ve aynı kamera girdisi mevcut olduğunda WASM ve OpenCV seçeneklerini ölç. Özel kamera görüntülerini arşivleme.
+1. Standart sürümü geliştirici araçları olmayan bir Windows kullanıcı profilinde aç. İkinci başlatmayı, tepsiden geri getirmeyi, çıkışı ve dosya indirmeyi kontrol et. Mevcut kullanıcı oturumunu ve indirme bağlantısını koru.
+2. Kilit dosyasındaki geri çekilmiş serde 1.0.229 sürümünü sonraki güncellemede değerlendir. Dağıtım incelemesini, gerçek sertifika ile imzalamayı ve zaman damgası doğrulamasını tamamla. PS Eye paketini yerel tut.
 3. Windows fiziksel testlerini en son tek oturumda grupla. Önce BT, IO, IMU ve PWR, sonra WEB, CAM ve ART, en son bir saatlik OSC akışını çalıştır. Sonuçları yapı numarasına göre ayır.
 4. Mac üzerindeki çalışmayı ayrı sürdür. [USB kontrolü](docs/validation/macos-zcm1.md) sonrasında kullanıcının seçtiği kolla eşleştirme ve yeniden bağlantı denemelerine geç.

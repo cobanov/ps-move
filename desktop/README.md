@@ -1,10 +1,10 @@
 # Move Studio · device probe
 
-## Windows preview 0.1.1
+## Windows preview 0.1.2
 
-The Tauri shell serves the React launcher, the React and TypeScript instrument panel, Air Paint and Neon Hat from one native process. Open **Kol bağla** for setup. The tray menu handles USB pairing, optional startup and **Çıkış**. Closing the window keeps the bridge running. See the [earlier hardware observations](../docs/validation/windows-native-preview.md) and the [0.1.1 checks](../docs/validation/windows-0.1.1.md).
+The Tauri shell serves the React launcher, the React and TypeScript instrument panel, Air Paint and Neon Hat from one native process. Open **Kol bağla** for setup. The tray menu handles USB pairing, optional startup and **Çıkış**. Closing the window keeps the bridge running. See the [earlier hardware observations](../docs/validation/windows-native-preview.md) and the [0.1.2 checks](../docs/validation/windows-0.1.2.md).
 
-Build from this directory on Windows x64 with MSVC, stable Rust, Node 24 and WebView2. Use the default preparation for a camera-free build. Use `-WithLocalEye` only for a private build with the existing camera helper in vendor. The [Windows packaging script](Package-Windows.ps1) writes an MSI, portable folder, ZIP and SHA-256 digests to `artifacts/windows-x64/0.1.1-standard` or `0.1.1-private-eye`. Use the second package locally with the existing PS Eye setup.
+Build from this directory on Windows x64 with MSVC, stable Rust, Node 24 and WebView2. Use the default preparation for a camera-free build. Use `-WithLocalEye` only for a private build with the existing camera helper in vendor. The [Windows packaging script](Package-Windows.ps1) writes an MSI, portable folder, ZIP and SHA-256 digests to `artifacts/windows-x64/0.1.2-standard` or `0.1.2-private-eye`. Use the second package locally with the existing PS Eye setup.
 
 ```powershell
 npm.cmd ci --prefix frontend
@@ -15,7 +15,7 @@ Quit the previous instance from the tray before switching binaries. Open **Ayarl
 
 The GUI streams on one local WebSocket. Neon Hat can use the same server, so the game has no need to reopen the wands. The local UI is embedded. A browser running the public build follows the WebHID permission flow separately. **Çıkış** releases the desktop session. Close the WebHID connection before restarting Studio if Windows reports a conflict.
 
-`Move Studio.exe --check-package` checks the compiled assets and SDK hash and exits without opening the camera or Bluetooth. The standard package accepts optional `-CertificateThumbprint` and `-TimestampUrl` parameters. Only use your own Windows code signing certificate and approved timestamp service. The private camera bundle remains excluded from signing. See [the release record](../docs/validation/windows-0.1.1.md).
+`Move Studio.exe --check-package` checks the compiled assets, verifies the SDK hash and resolves the required DLL exports. It exits without opening the camera or Bluetooth. The standard package accepts optional `-CertificateThumbprint` and `-TimestampUrl` parameters. Only use your own Windows code signing certificate and approved timestamp service. The private camera bundle remains excluded from signing. See [the release record](../docs/validation/windows-0.1.2.md).
 
 To run the native server without the shell, use `cargo run --locked -- serve`. The default CLI command is passive. WebSocket and OSC clients can share the native service. Use the [TypeScript SDK](../sdk/typescript/index.ts) from a same-origin local page. The direct WebHID output helper requires user-granted access and a matching HID report descriptor.
 

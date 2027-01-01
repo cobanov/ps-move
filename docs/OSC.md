@@ -1,6 +1,6 @@
 # OSC input
 
-The [0.1.1 Windows preview](validation/windows-0.1.1.md) preserves the UDP addresses and adds `version: 1` to the local JSON envelope. Use one UDP receiver per port. The Rust CLI and legacy Studio both reserve port 8765. A jump in the native HID sequence can occur even when the bridge frame counter is continuous.
+The [0.1.2 Windows preview](validation/windows-0.1.2.md) preserves the UDP addresses and adds `version: 1` to the local JSON envelope. Use one UDP receiver per port. The Rust CLI and legacy Studio both reserve port 8765. A jump in the native HID sequence can occur even when the bridge frame counter is continuous.
 
 In the Windows preview, **Ayarlar** changes the UDP port and remembers it across sessions. The destination stays on the same machine. Use the same port in TouchDesigner. Changing it sends a final disconnected status to the old port. The local WebSocket command is `oscPort`, with an integer from 1 through 65535.
 
@@ -33,5 +33,16 @@ Start Move Studio and listen on UDP `127.0.0.1:9000`. Read one bundle per report
 ## TouchDesigner
 
 For an empty network, paste [touchdesigner.py](../examples/touchdesigner/touchdesigner.py) into a Text DAT and run it once. Inspect `move_osc` and `MOVE` for channels and `MOVE_POSE` for the processed output. Keep this receiver closed when using [Air Paint](../examples/air-paint/README.md), which reads the bundles directly. The two workflows share port 9000 by default.
+
+### Observing a Windows session
+
+Keep one OSC In CHOP running in TouchDesigner. Set its port to match **Ayarlar**, check that both trigger channels react independently, then hide Studio using the window close button. **Çıkış** stops the bridge. With both controllers streaming, run this from the repository root in PowerShell.
+
+```powershell
+$report = Join-Path $env:TEMP ("move-observer-" + (Get-Date -Format yyyyMMdd-HHmmss) + ".csv")
+./scripts/validation/observe_touchdesigner.ps1 -Report $report -Seconds 3600
+```
+
+The [observer](../scripts/validation/observe_touchdesigner.ps1) samples frame counts, stream breaks, OSC send progress, receiver ownership and process memory every five seconds. It does not bind the UDP port. Inspect memory over time and confirm `move1_live`, `move2_live` and the trigger channels inside `MOVE_POSE`. Sender progress alone cannot prove TouchDesigner consumed a packet. Use [check_live_osc.py](../scripts/validation/check_live_osc.py) in a separate session with the port free for byte-level comparisons.
 
 For Python without an OSC receiver, [client.py](../src/bridge/client.py) exposes `state()`, `updates()` and `command()` using the local HTTP and WebSocket endpoints.
