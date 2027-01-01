@@ -4,15 +4,23 @@
 #include <cstdlib>
 #include <thread>
 #include <vector>
+#ifdef _WIN32
 #include <fcntl.h>
 #include <io.h>
+#else
+#include <unistd.h>
+#endif
 #include "ps3eye.h"
 static std::atomic<int> exposure{20};
 static std::atomic<bool> done{false};
 int main(){
     using Eye=ps3eye::PS3EYECam;
+#ifdef _WIN32
     if(_isatty(_fileno(stdout))) return 1;
     _setmode(_fileno(stdout),_O_BINARY);
+#else
+    if(isatty(fileno(stdout))) return 1;
+#endif
     const auto list=Eye::getDevices();
     if(list.size()!=1)return 2;
     auto eye=list.front();

@@ -8,6 +8,58 @@ use tauri::{
 };
 use tauri_plugin_autostart::ManagerExt;
 
+#[cfg(windows)]
+use move_device::pair;
+#[cfg(target_os = "macos")]
+mod pair {
+    use std::ffi::{CString, c_char};
+    unsafe extern "C" {
+        fn move_mac_setup(target: *mut u8);
+        fn move_mac_error(text: *const c_char);
+    }
+
+    pub fn show_error(text: &str) {
+        if let Ok(message) = CString::new(text) {
+            // The Objective-C side copies the message before dispatch.
+            unsafe { move_mac_error(message.as_ptr()) }
+        }
+    }
+
+    pub fn setup(runtime: &super::Runtime) {
+        let stop = runtime.stop.clone();
+        if stop.stopped()
+            || runtime
+                .pairing
+                .lock()
+                .unwrap()
+                .as_ref()
+                .is_some_and(|task| !task.is_finished())
+        {
+            return;
+        }
+        let mut target = [0u8; 6];
+        // Only the AppKit main thread enters setup. Cancellation leaves target zeroed.
+        unsafe { move_mac_setup(target.as_mut_ptr()) }
+        if target == [0; 6] || stop.stopped() {
+            return;
+        }
+        let task = std::thread::spawn(move || {
+            let result = move_device::verification::verify_stream(target, &stop);
+            if !stop.stopped() {
+                match result {
+                    Ok(()) => show_error(
+                        "Bluetooth bağlantısı doğrulandı. Bu koldan 12 saniye boyunca canlı veri geldi.",
+                    ),
+                    Err(_) => show_error(
+                        "Bu koldan 12 saniye kesintisiz veri alınamadı. Bluetooth ayarlarında bağlantı isteğini kontrol et. macOS bu modelin eşleşmesini reddedebilir.",
+                    ),
+                }
+            }
+        });
+        *runtime.pairing.lock().unwrap() = Some(task);
+    }
+}
+
 struct Runtime {
     pairing: Mutex<Option<std::thread::JoinHandle<()>>>,
     stop: Stop,
@@ -32,7 +84,10 @@ fn show(app: &AppHandle) {
         let _ = win.set_focus();
     }
 }
-#[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+#[cfg(any(
+    all(target_os = "windows", target_arch = "x86_64"),
+    all(target_os = "macos", target_arch = "aarch64")
+))]
 fn run() -> tauri::Result<()> {
     let builder = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| show(app)))
@@ -44,7 +99,7 @@ fn run() -> tauri::Result<()> {
             let handle = app.handle().clone();
             let task = std::thread::spawn(move || {
                 if let Err(e) = server::serve(listener, worker) {
-                    move_device::pair::show_error(&format!("Move Studio: {e}"));
+                    pair::show_error(&format!("Move Studio: {e}"));
                 }
                 handle.exit(0);
             });
@@ -63,7 +118,11 @@ fn run() -> tauri::Result<()> {
                 None::<&str>,
             )?;
             let quit = MenuItem::with_id(app, "exit", "Çıkış", true, None::<&str>)?;
-            let pair = MenuItem::with_id(app, "pair", "USB kolunu eşleştir…", true, None::<&str>)?;
+            #[cfg(target_os = "macos")]
+            let pair_label = "USB bağlantısını ayarla…";
+            #[cfg(windows)]
+            let pair_label = "USB kolunu eşleştir…";
+            let pair = MenuItem::with_id(app, "pair", pair_label, true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&open, &pair, &auto, &quit])?;
             let tray = TrayIconBuilder::new()
                 .icon(app.default_window_icon().unwrap().clone())
@@ -71,9 +130,16 @@ fn run() -> tauri::Result<()> {
                 .menu(&menu)
                 .on_menu_event(move |app, event| match event.id.as_ref() {
                     "show" => show(app),
+                    #[cfg(target_os = "macos")]
+                    "pair" => {
+                        let handle = app.clone();
+                        let _ =
+                            app.run_on_main_thread(move || pair::setup(&handle.state::<Runtime>()));
+                    }
+                    #[cfg(windows)]
                     "pair" => {
                         let rt = app.state::<Runtime>();
-                        if let Some(task) = move_device::pair::start(rt.stop.clone()) {
+                        if let Some(task) = pair::start(rt.stop.clone()) {
                             *rt.pairing.lock().unwrap() = Some(task);
                         }
                     }
@@ -134,6 +200,10 @@ fn run() -> tauri::Result<()> {
     builder
         .build(tauri::generate_context!())?
         .run(|app, event| {
+            #[cfg(target_os = "macos")]
+            if matches!(&event, tauri::RunEvent::Reopen { .. }) {
+                show(app);
+            }
             if let tauri::RunEvent::Exit = event
                 && let Some(runtime) = app.try_state::<Runtime>()
             {
@@ -142,7 +212,10 @@ fn run() -> tauri::Result<()> {
         });
     Ok(())
 }
-#[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+#[cfg(any(
+    all(target_os = "windows", target_arch = "x86_64"),
+    all(target_os = "macos", target_arch = "aarch64")
+))]
 fn main() {
     if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--check-package")) {
         // No windows, profile reads, sockets or device enumeration in this mode.
@@ -152,10 +225,13 @@ fn main() {
         return;
     }
     if let Err(error) = run() {
-        move_device::pair::show_error(&format!("Move Studio: {error}"));
+        pair::show_error(&format!("Move Studio: {error}"));
     }
 }
-#[cfg(not(all(target_os = "windows", target_arch = "x86_64")))]
+#[cfg(not(any(
+    all(target_os = "windows", target_arch = "x86_64"),
+    all(target_os = "macos", target_arch = "aarch64")
+)))]
 fn main() {
-    eprintln!("Native Move Studio is currently available on Windows x64.")
+    eprintln!("Native Move Studio requires Windows x64 or Apple Silicon macOS.")
 }

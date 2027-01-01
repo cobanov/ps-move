@@ -2,6 +2,8 @@
 
 # Move Studio
 
+**Apple Silicon önizlemesi 0.1.2** · [Mac uygulamasını derleme](../desktop/README.md#apple-silicon-preview) ve [macOS test raporu](validation/macos-0.1.2.md). Paket Python gerektirmiyor. ZCM1 eşleştirmesi deneysel. USB hedefini değiştirmek Windows’a dönüşte yeniden eşleştirme gerektirebilir. İlk kablosuz bağlantı doğrulanana kadar ikinci kolun eşleşmesini koru.
+
 **Windows önizlemesi 0.1.2** · [Rust ve Tauri masaüstü](../desktop/README.md) Windows x64 üzerinde Python gerektirmiyor. [Önceki donanım ölçümleri](validation/windows-native-preview.md) 0.1.0 sürümüne ait. Aşağıdaki kaynak kurulumu yayımlanmış sürüm içindir. [0.1.2 kontrol raporunda](validation/windows-0.1.2.md) yerel paketlerin kapsamı yer alıyor. **Ayarlar** ekranında eski profil dosyalarını aktarabilir ve OSC portunu seçebilirsin.
 
 **PS3 Move kollarınla havada çizim yap, çift kılıçla oyna ve hareket verilerini TouchDesigner’a gönder.**

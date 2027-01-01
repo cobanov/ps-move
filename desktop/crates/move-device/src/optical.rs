@@ -226,10 +226,17 @@ impl Camera {
     pub fn new(img: Preview, start: Instant, config: Value) -> Self {
         let exposure = config["exposure"].as_u64().unwrap_or(28);
         let focal = config["focal"].as_f64().unwrap_or(DEFAULT);
+        #[cfg(target_os = "macos")]
+        let helper = std::env::current_exe()
+            .ok()
+            .map(|p| p.with_file_name("eye_stream"))
+            .filter(|p| p.is_file());
+        #[cfg(not(target_os = "macos"))]
         let mut helper = std::env::current_exe()
             .ok()
             .map(|p| p.with_file_name("eye_stream.exe"))
             .filter(|p| p.is_file());
+        #[cfg(not(target_os = "macos"))]
         if cfg!(debug_assertions) && helper.is_none() {
             let local = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join("../../../vendor/PS3EYEDriver/eye_stream.exe");

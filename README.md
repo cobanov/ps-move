@@ -2,6 +2,8 @@
 
 # Move Studio
 
+**Apple Silicon preview 0.1.2** · [Build the Mac app](desktop/README.md#apple-silicon-preview) or read the [macOS test report](docs/validation/macos-0.1.2.md). The local build runs without Python. ZCM1 pairing on recent macOS versions is experimental. Keep one controller paired with its current host until wireless input has been verified.
+
 **Windows preview 0.1.2** · The [Rust and Tauri desktop](desktop/README.md) runs without Python on Windows x64. [Earlier hardware observations](docs/validation/windows-native-preview.md) cover 0.1.0. The source install below remains the published version. See [0.1.2 compatibility and packaging](docs/validation/windows-0.1.2.md) for the local preview. In **Ayarlar**, select original profile files to import or set the destination OSC port.
 
 **Paint in 3D, play with two blades and send motion to TouchDesigner with your PS3 Move controllers.**

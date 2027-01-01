@@ -1,6 +1,9 @@
 //! Only this module crosses the C boundary. Signatures follow 4.0.12/include/psmove.h.
 use super::pressed;
 use anyhow::{Context, Result, ensure};
+#[cfg(target_os = "macos")]
+use libloading::os::unix::{Library, RTLD_LOCAL, RTLD_NOW};
+#[cfg(windows)]
 use libloading::os::windows::{LOAD_LIBRARY_SEARCH_SYSTEM32, Library};
 use sha2::{Digest, Sha256};
 use std::{
@@ -13,8 +16,10 @@ use std::{
     time::{Duration, Instant},
 };
 
+#[cfg(windows)]
 const SDK: &str = "psmoveapi-4.0.12-windows-msvc2017-x64";
 const STALE: Duration = Duration::from_millis(250);
+#[cfg(windows)]
 const DLL_SHA256: &str = "b0cf9d566d35d7adf4cdd08829d1ba89b2a8462cf695e3a7456a56d90b2427b7";
 const PROJECT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../..");
 type Handle = *mut c_void;
@@ -48,8 +53,33 @@ struct Api {
     _library: Library,
 }
 
-// Shared by startup and the offline package smoke check. Keep the verified
-// file locked through LoadLibrary, without initializing HID in check mode.
+#[cfg(target_os = "macos")]
+pub fn verified_sdk() -> Result<(std::path::PathBuf, File)> {
+    let exe = std::env::current_exe()?;
+    let dir = exe.parent().context("No executable directory")?;
+    let file = if dir.ends_with("Contents/MacOS") {
+        dir.join("../Frameworks/libpsmoveapi.dylib")
+    } else {
+        dir.join("libpsmoveapi.dylib")
+    };
+    let expected = option_env!("MOVE_MAC_SDK_SHA256")
+        .context("Run desktop/Prepare-macOS.sh before building the native app")?;
+    let mut input = File::open(&file).context("PS Move API arm64 library missing")?;
+    let mut bytes = Vec::new();
+    std::io::Read::read_to_end(&mut input, &mut bytes)?;
+    ensure!(
+        Sha256::digest(&bytes)
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect::<String>()
+            == expected,
+        "Unexpected macOS SDK digest"
+    );
+    Ok((file, input))
+}
+
+// Keep the verified file locked through LoadLibrary on Windows.
+#[cfg(windows)]
 pub fn verified_sdk() -> Result<(std::path::PathBuf, File)> {
     let beside = std::env::current_exe()?.with_file_name("psmoveapi.dll");
     let file = if beside.is_file() {
@@ -90,9 +120,13 @@ impl Api {
     }
     fn resolve(initialize: bool) -> Result<Self> {
         let (file, _pin) = verified_sdk()?;
-        // SAFETY: pinned x64 image, absolute path, system dependencies only. The library
+        // SAFETY: verified native image, absolute path, system dependencies only. The library
         // outlives all function pointers and every Wand borrows Api for its entire lifetime.
         unsafe {
+            #[cfg(target_os = "macos")]
+            let lib = Library::open(Some(file.canonicalize()?), RTLD_NOW | RTLD_LOCAL)
+                .context("PS Move API arm64 yüklenemedi")?;
+            #[cfg(windows)]
             let lib = Library::load_with_flags(file.canonicalize()?, LOAD_LIBRARY_SEARCH_SYSTEM32)
                 .context(
                     "PS Move API yüklenemedi. Windows x64 Visual C++ çalışma zamanını kontrol et.",
@@ -307,7 +341,8 @@ impl Wand<'_> {
 pub fn check() -> Result<()> {
     let _api = Api::load()?;
     println!(
-        "Verified PS Move API 4.0.12 x64, digest, version and symbols. No HID devices opened."
+        "Verified PS Move API 4.0.12 {}, digest, version and symbols. No HID devices opened.",
+        std::env::consts::ARCH
     );
     Ok(())
 }

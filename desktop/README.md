@@ -1,4 +1,29 @@
-# Move Studio · device probe
+# Move Studio · desktop
+
+## Apple Silicon preview
+
+The native Mac app includes the Rust device bridge, motion filter, OSC, dashboard, Air Paint and Neon Hat. It is a local experimental build. See the [macOS report](../docs/validation/macos-0.1.2.md) for evidence and limits. Windows and macOS use the same sensor and OSC code. Pairing is specific to each platform.
+
+Build on an Apple Silicon Mac with Xcode and command-line tools, CMake, Git, stable Rust, Node and npm. Run from `desktop/`. These commands do not start device discovery.
+
+```sh
+npm ci --prefix frontend
+bash Package-macOS.sh
+```
+
+Use `bash Package-macOS.sh --private-eye` instead to make both editions. The private option also compiles the PS Eye helper and libusb. Keep it local. No driver installation or Homebrew runtime is required by the packaged app. Look under `artifacts/macos-arm64/` for a new directory containing the app, DMG, ZIP and SHA-256 list. The local signature does not establish publisher identity. Leave Gatekeeper enabled.
+
+For an offline SDK linkage check, prepare the native libraries first, then run the following from `desktop/`.
+
+```sh
+cargo build --locked --release -p move-device --bin move-probe
+cp vendor/macos/libpsmoveapi.dylib target/release/
+target/release/move-probe check
+```
+
+During a hardware session use the [USB read-only check](../docs/validation/macos-zcm1.md) before changing hosts. The menu bar item **USB bağlantısını ayarla…** requires one ZCM1 on USB. **Vazgeç** keeps its target. Choosing **Bu Mac’i kullan** can require re-pairing with the previous host. A target readback is only the USB step. Disconnect USB, press PS and approve any macOS connection prompt for the expected controller. Stop at a PIN request or rejection. Studio waits for 12 seconds of continuous Bluetooth input from the selected wand. Wireless compatibility remains unverified.
+
+Closing the window hides it. Use the Dock or menu bar to reopen it and **Çıkış** to quit. Preferences and calibration live under `~/Library/Application Support/dev.cobanov.movestudio/`. Export artwork before quitting.
 
 ## Windows preview 0.1.2
 

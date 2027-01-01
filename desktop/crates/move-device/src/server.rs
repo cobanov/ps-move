@@ -246,7 +246,10 @@ fn router(shared: Shared) -> Router {
         .layer(middleware::from_fn(guard))
         .with_state(shared)
 }
-#[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+#[cfg(any(
+    all(target_os = "windows", target_arch = "x86_64"),
+    all(target_os = "macos", target_arch = "aarch64")
+))]
 pub fn serve(listener: std::net::TcpListener, stop: Stop) -> Result<()> {
     let (tx, rx) = mpsc::channel(32);
     let (publish, state) =

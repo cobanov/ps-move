@@ -55,6 +55,9 @@ def check(browser, url, project):
     # Intercept before navigation, including the SDK's fixed localhost endpoint.
     page.route_web_socket("**/*", lambda socket: None)
     page.goto(url)
+    page.get_by_role("dialog").get_by_role("button", name="Kol bağla", exact=True).click()
+    if page.evaluate("navigator.platform.startsWith('Mac')"):
+        page.get_by_text("USB bağlantısını ayarla", exact=False).wait_for()
     page.get_by_text("Şimdilik atla", exact=False).click()
     rig = page.locator("#rig")
     rig.wait_for()
@@ -77,6 +80,7 @@ def check(browser, url, project):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--drawing", type=Path, help="Optional private two-hand Air Paint JSON")
+    parser.add_argument("--browser", choices=["edge", "webkit"], default="edge")
     args = parser.parse_args()
     folder = Path(__file__).resolve().parents[2] / "desktop/frontend/dist"
     if not (folder / "index.html").is_file():
@@ -85,10 +89,13 @@ def main():
         Thread(target=server.serve_forever, daemon=True).start()
         try:
             with sync_playwright() as playwright:
-                browser = playwright.chromium.launch(
-                    channel="msedge", headless=True,
-                    args=["--use-angle=swiftshader", "--disable-gpu-compositing"],
-                )
+                if args.browser == "webkit":
+                    browser = playwright.webkit.launch(headless=True)
+                else:
+                    browser = playwright.chromium.launch(
+                        channel="msedge", headless=True,
+                        args=["--use-angle=swiftshader", "--disable-gpu-compositing"],
+                    )
                 try:
                     check(browser, f"http://127.0.0.1:{server.server_port}/", args.drawing)
                 finally:

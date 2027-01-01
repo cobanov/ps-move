@@ -3,7 +3,10 @@ use anyhow::{Context, Result, bail, ensure};
 use serde_json::Value;
 use std::time::Duration;
 
-#[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+#[cfg(any(
+    all(target_os = "windows", target_arch = "x86_64"),
+    all(target_os = "macos", target_arch = "aarch64")
+))]
 use move_device::native;
 use move_device::pressed;
 
@@ -94,13 +97,16 @@ fn report_rate(a: &Value, b: &Value) -> Option<f64> {
 const HELP: &str = "move-probe serve        Run the native bridge on 127.0.0.1:8765
 move-probe import DIR    Copy a chosen legacy profile into an empty profile
 move-probe [bridge]      Inspect existing Move Studio (default)
-move-probe check         Verify the PS Move API DLL without opening a wand
-move-probe read SECONDS [FILE.imu.csv]   Windows x64 direct read, Studio stopped (1..600 s)";
+move-probe check         Verify the PS Move API library without opening a wand
+move-probe read SECONDS [FILE.imu.csv]   Windows x64 or Apple Silicon direct read, Studio stopped (1..600 s)";
 
 fn main() -> Result<()> {
     let args: Vec<_> = std::env::args().skip(1).collect();
     match args.first().map(String::as_str) {
-        #[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+        #[cfg(any(
+            all(target_os = "windows", target_arch = "x86_64"),
+            all(target_os = "macos", target_arch = "aarch64")
+        ))]
         Some("serve") if args.len() == 1 => {
             move_device::server::serve(move_device::server::bind()?, Default::default())
         }
@@ -113,9 +119,15 @@ fn main() -> Result<()> {
             println!("{HELP}");
             Ok(())
         }
-        #[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+        #[cfg(any(
+            all(target_os = "windows", target_arch = "x86_64"),
+            all(target_os = "macos", target_arch = "aarch64")
+        ))]
         Some("check") if args.len() == 1 => native::check(),
-        #[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+        #[cfg(any(
+            all(target_os = "windows", target_arch = "x86_64"),
+            all(target_os = "macos", target_arch = "aarch64")
+        ))]
         Some("read") if (2..=3).contains(&args.len()) => {
             let seconds = args[1].parse::<u64>().context("Expected seconds")?;
             ensure!((1..=600).contains(&seconds), "Expected 1..600 seconds");

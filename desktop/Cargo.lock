@@ -2044,6 +2044,7 @@ name = "move-studio"
 version = "0.1.2"
 dependencies = [
  "anyhow",
+ "cc",
  "move-device",
  "serde_json",
  "tauri",

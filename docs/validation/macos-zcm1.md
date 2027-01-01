@@ -10,6 +10,8 @@
 | Bluetooth pairing, first HID input and reconnect | Untested | No pairing write, PIN attempt or system configuration change. |
 | Two Bluetooth wands, output, sleep and reboot | Untested | Keep direct macOS support experimental until physical tests pass. |
 
+The [0.1.2 application and packaging report](macos-0.1.2.md) covers the later software-only checks. The hardware results above are unchanged.
+
 ## Read-only check
 
 Run from the repository root on the Mac with a charged ZCM1 and a known data cable. Leave the other wand paired with Windows.
@@ -21,7 +23,7 @@ clang -std=c11 -Wall -Wextra -Werror scripts/validation/macos_zcm1.c \
 "$out/move-usb"
 ```
 
-The probe matches Sony `054c:03d5` over USB, opens without exclusive access and checks the [16-byte feature report](https://github.com/thp/psmoveapi/blob/4.0.12/src/psmove.c#L863-L909). It never prints addresses or writes a report. Exit 0 means the report format was verified, 2 means zero or multiple matches, 3 means open failed and 4 means the report was unavailable or unexpected. Record the macOS permission prompt separately if one appears.
+The probe matches Sony `054c:03d5` over USB, opens without exclusive access and checks the [16-byte feature report](https://github.com/thp/psmoveapi/blob/4.0.12/src/psmove.c#L926-L978). It never prints addresses or writes a report. Exit 0 means the report format was verified, 2 means zero or multiple matches, 3 means open failed and 4 means the report was unavailable or unexpected. Record the macOS permission prompt separately if one appears.
 
 ## Before a pairing trial
 

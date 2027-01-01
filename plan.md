@@ -2,9 +2,13 @@
 
 **Hedef** — Bir veya iki PS3 Move kolunu bilgisayara bağla, hareketi doğrula ve aynı oturumda TouchDesigner’a veri gönder. Oyun oynamak isteyen, bilgisayarıyla önceden eşleşmiş kolunu desteklenen bir tarayıcıda doğrudan kullanabilsin.
 
-**Durum** — Windows x64 test sürümü 0.1.2 · 1 Ocak 2027 · Başlangıç sürümü [`dee2937`](https://github.com/cobanov/ps-move/commit/dee2937a676485ad98e798191435db6e6e5a215f). Aşağıdaki kutular yeni mimaride yapılacak işleri gösterir. Sayısal kabul hedefleri öneridir. Ölçülen değerler ayrı test kayıtlarında tutulur.
+**Durum** — Windows x64 ve macOS Apple Silicon önizlemeleri 0.1.2 · 1 Ocak 2027 · Başlangıç sürümü [`dee2937`](https://github.com/cobanov/ps-move/commit/dee2937a676485ad98e798191435db6e6e5a215f). Aşağıdaki kutular yeni mimaride yapılacak işleri gösterir. Sayısal kabul hedefleri öneridir. Ölçülen değerler ayrı test kayıtlarında tutulur.
 
 [Ürün](#ürün) · [Mimari](#mimari) · [Uygulama sırası](#uygulama-sırası) · [Kabul testleri](#kabul-testleri) · [Sonraki adımlar](#sonraki-adımlar)
+
+## macOS önizlemesi · 1 Ocak 2027
+
+`migration/macos-apple-silicon` dalında [0.1.2 derleme ve test raporu](docs/validation/macos-0.1.2.md) ve [ilk USB kontrolü](docs/validation/macos-zcm1.md). Apple Silicon Mac mini’de 14 Rust ve 4 Node testi, WebKit paneli, eski çizimden iki elli Air Paint kaydı ve iki paketin arşiv kontrolleri geçti. Menü çubuğu, USB akışı, fiziksel donanım ve TouchDesigner için canlı doğrulama bekleniyor. Yerel imza kullanıldı. Developer ID ve noter onayı yok.
 
 ## Windows önizlemesi · 1 Ocak 2027
 
@@ -13,7 +17,7 @@
 | Aşama | Tamamlanan | Açık kalan |
 | --- | --- | --- |
 | 0 | Önceki sürümde tek ve çift kol, kamera açık ve kapalı ölçümler. 10.972 doğrudan rapor incelendi. İki cihazdaki sıra atlaması sayıları 15 ve 374. | Kombine tuş, uzun durgunluk, tekrar bağlantı ve ikinci cihazın sıra atlamaları. |
-| 1 | Mac mini üzerinde salt okunur USB aracı derlendi. | macOS cihaz denemeleri ve paket çalışması Windows sonrasına kaldı. |
+| 1 | Mac mini üzerinde salt okunur USB aracı, arm64 SDK, macOS uygulaması ve isteğe bağlı PS Eye yardımcısı derlendi. | Mac’te tek ve çift kol, eşleştirme ve yeniden bağlantı en son doğrulanacak. |
 | 2–3 | Rust cihaz yönetimi, USB hedef kontrolü, eşleşmede aynı cihazın 12 saniye veri göndermesi koşulu, çıkış hataları, kol başına zamanlama ve VQF. İki canlı akış varken düzenli cihaz taraması atlanıyor. 250 ms boyunca veri gelmezse kol canlı görünmüyor. 10.622 örnekte yönelim karşılaştırması geçti. | İlk eşleşme ve beş yeniden bağlantı, uyku dönüşü, fiziksel çıktı, sapma ve güç davranışı. Eski kayıt defteri müdahalesi otomatik yapılmıyor. |
 | 4 | Yerel HTTP, WebSocket, ayarlanabilir OSC portu ve TouchDesigner çift tetik örneği. Eski kayıtların saklanan alanlarıyla üretilen 46.301 paket Python ile bayt düzeyinde eşleşti. 18.060 pakette konum ve yönelim birlikteydi. Ayrı karedeki pozun reddi ve zaman aşımı testi geçti. | TouchDesigner’da güncel alıcı, iki tetik ve bir saatlik akış. Kayıtta olmayan kalite ve jiroskop düzeltme alanlarının karşılaştırılması. |
 | 5 | Tauri 2, React ve TypeScript paneli, ortak 3B modeller, tepsi, isteğe bağlı başlangıç, seçilen eski ayarları yedekleyip aktarma. Üç pencere boyutu Edge’de denendi. | Temiz kullanıcı oturumu, paketli uygulamada başlatma, gizleme ve çıkış. |
@@ -104,7 +108,8 @@ Aşağıdaki hedefler önerilen dizinlerdir. Mevcut kaynaklar aşama aşama taş
 
 **En büyük belirsizlik** modern macOS’ta PS3 nesli ZCM1’in ilk Bluetooth bağlantısı. [PS Move API #457](https://github.com/thp/psmoveapi/issues/457) otomatik eşleştirme sorununu izliyor. [#527’deki deneme](https://github.com/thp/psmoveapi/pull/527) ZCM2’de kullanıcı onayıyla bağlantı bildirmiş, ZCM1’de PIN ekranı görülmüş. İki modeli ayrı değerlendir.
 
-- [ ] Apple Silicon Mac’in macOS sürümünü, mimarisini ve Bluetooth donanımını kaydet. Önce tek şarjlı ZCM1 ve doğrulanmış bir Mini-USB veri kablosu kullan.
+- [x] Apple Silicon Mac’in macOS sürümünü, mimarisini ve Bluetooth donanımını kaydet.
+- [ ] Önce tek şarjlı ZCM1 ve doğrulanmış bir Mini-USB veri kablosu kullan.
 - [ ] İlk denemede yalnızca USB algılamayı, cihaz modelini ve erişilebilir özellik raporlarını oku. Kolun eşleştiği bilgisayarı değiştirmeden bu aşamayı tamamla.
 - [ ] Eşleştirme yazımı öncesinde kullanıcıya o kolun Windows’a dönmek için yeniden eşleştirme gerektireceğini açıkla. Diğer kolu Windows’ta referans olarak bırak.
 - [ ] [PS Move API eşleştirme akışını](https://psmoveapi.readthedocs.io/en/latest/pairing.html) dene. USB’ye yazma, adresi geri okuma, kabloyu çıkarma, PS’ye basma, macOS izni ve ilk canlı HID raporunu ayrı ayrı kaydet.
@@ -119,7 +124,7 @@ Aşağıdaki hedefler önerilen dizinlerdir. Mevcut kaynaklar aşama aşama taş
 - [x] `desktop/` altında Cargo çalışma alanı oluştur. İlk çıktı geliştiriciye yönelik bir komut satırı aracı olsun. Henüz arayüz veya paketleyici ekleme.
 - [ ] [PS Move API 4.0.12](https://github.com/thp/psmoveapi/releases/tag/4.0.12) ile gerekli C çağrılarını izole et. Sürüm, mimari, dosya bütünlüğü, yeniden dağıtım izni ve cihaz tutamaçlarının hata halinde bırakıldığını doğrula. HIDAPI’yi yalnızca gereken düşük seviyeli işlemlerde kullan.
 - [x] Windows’ta algılama, açma, rapor okuma, çıkış gönderme ve kapatma işlemlerini tek cihaz yöneticisinde topla. Eşleştirmeyi ortak hareket hesabından ayır.
-- [ ] macOS eşleştirme ve cihaz erişimini aynı ayrımla uygula.
+- [x] macOS için cihaz erişimini ortak Rust yöneticisine bağla. USB hedefi yazımını macOS onay penceresine ayır. Eşleştirme denemesinin sonucunu Windows ile ortak, seçili cihaza bağlı canlı veri kontrolüne bağla.
 - [ ] Windows’ta mevcut USB doğrulamasını, HID hizmeti kontrolünü ve yeniden bağlanmayı koru. Birden fazla adaptör veya belirsiz hedef varsa otomatik yazma yapma. Geçici radyo ayarlarını hata ve iptal durumunda da geri yükle.
 - [ ] Yükseltilmiş yetkiyi yalnızca gerçekten gereken eşleştirme adımında iste. Normal paneli yönetici olarak çalıştırma. Ayrı bir eşleştirme programı indirtme.
 - [ ] Kullanılabilirlik durumlarını ayır. USB önizlemesi, Bluetooth bağlı ama rapor bekliyor, canlı veri, ışık tasarrufu, bağlantı kaybı ve yeniden bağlantı kullanıcıya farklı görünmeli.
@@ -201,7 +206,8 @@ Bu aşamayı görsel arayüzden önce tamamla. İlk uçtan uca örnek, sol tetik
 - [ ] [Dağıtım sürecini](https://v2.tauri.app/distribute/) Windows x64 için imzalı MSI, doğrulanan macOS mimarileri için imzalı ve noter onaylı uygulama içeren DMG üretecek şekilde hazırla. İlk kurulum ile sonraki çevrimdışı kullanımı ayrı test et.
 - [ ] PS Move API, HIDAPI, VQF, kamera araçları, OpenCV, libusb, WebView ve arayüz bağımlılıkları için sürüm, lisans, mimari ve dağıtım koşullarını kaydet. Ürün paketinde Python yorumlayıcısı, pip, sanal ortam veya kullanıcıya ait kayıt bulunmadığını kontrol et.
 - [x] Windows ve macOS işlerini ayır. Windows için biçimlendirme, Clippy, birim testleri, TypeScript tür kontrolü, tarayıcı derlemesi, poz geçerliliği, paket içeriği ve kurulu uygulamanın çevrimdışı kontrolünü otomatikleştir.
-- [ ] macOS uygulama paketini, Windows’taki kullanıcı arayüzü açılışını ve canlı donanım sonuçlarını ayrı raporla.
+- [x] macOS arm64 uygulamasını, standart ve özel kamera sürümlerinin DMG ve ZIP içeriklerini, dinamik kütüphaneleri ve yerel imzaları doğrula.
+- [ ] Windows ve macOS’ta paketli kullanıcı arayüzünün açılışını, tepsiyi, cihazları ve canlı donanım sonuçlarını ayrı raporla.
 - [ ] İmzalama anahtarlarını depo dışında tut. Paket sürümünü, sağlama toplamını, desteklenen donanımı ve bilinen sorunları yayın notlarına ekle. Otomatik güncelleme açılmadan önce imza doğrulamasını ve başarısız güncellemeyi test et.
 - [x] İngilizce ve [Türkçe kılavuzları](docs/README.tr.md), [OSC belgesini](docs/OSC.md), [Air Paint kurulumunu](examples/air-paint/README.md) ve web sitesini aynı sürümle güncelle. **Tarayıcıda oyna** ve **Move Studio’yu indir** akışlarını ayrı tut.
 - [ ] Önce sınırlı bir beta yayınla. Yükseltme, kaldırma, önceki sürüme dönme ve ayarların korunması denemelerinden sonra indirme bağlantısını değiştir. Desteklenmeyen Mac yapılandırmasını indirme ekranında açıkça belirt.
@@ -242,4 +248,4 @@ node tests/test-preview.mjs
 1. Standart sürümü geliştirici araçları olmayan bir Windows kullanıcı profilinde aç. İkinci başlatmayı, tepsiden geri getirmeyi, çıkışı ve dosya indirmeyi kontrol et. Mevcut kullanıcı oturumunu ve indirme bağlantısını koru.
 2. Kilit dosyasındaki geri çekilmiş serde 1.0.229 sürümünü sonraki güncellemede değerlendir. Dağıtım incelemesini, gerçek sertifika ile imzalamayı ve zaman damgası doğrulamasını tamamla. PS Eye paketini yerel tut.
 3. Windows fiziksel testlerini en son tek oturumda grupla. Önce BT, IO, IMU ve PWR, sonra WEB, CAM ve ART, en son bir saatlik OSC akışını çalıştır. Sonuçları yapı numarasına göre ayır.
-4. Mac üzerindeki çalışmayı ayrı sürdür. [USB kontrolü](docs/validation/macos-zcm1.md) sonrasında kullanıcının seçtiği kolla eşleştirme ve yeniden bağlantı denemelerine geç.
+4. Mac paketini önce yeni bir kullanıcı profilinde aç. Son aşamada [salt okunur USB kontrolü](docs/validation/macos-zcm1.md) ile başla. Seçilen tek kolla eşleştirme ve yeniden bağlantı başarılı olursa ikinci kola geç. Seri numarası ve Bluetooth adresi kaydetme.

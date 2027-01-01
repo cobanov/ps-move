@@ -21,9 +21,11 @@ include_dir = "0.7"
 tempfile = "3"
 ureq = { version = "3", default-features = false }
 
-[target.'cfg(all(target_os = "windows", target_arch = "x86_64"))'.dependencies]
+[target.'cfg(any(all(target_os = "windows", target_arch = "x86_64"), all(target_os = "macos", target_arch = "aarch64")))'.dependencies]
 libloading = "0.8.9"
 sha2 = "0.11"
+
+[target.'cfg(all(target_os = "windows", target_arch = "x86_64"))'.dependencies]
 hidapi = {version="2.6", default-features=false, features=["windows-native"]}
 windows-sys = {version="0.61.2",features=["Win32_Foundation","Win32_Devices_Bluetooth","Win32_UI_WindowsAndMessaging"]}
 

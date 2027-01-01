@@ -13,6 +13,7 @@ const AirPaint = lazy(() =>
   import("./AirPaint").then((module) => ({ default: module.AirPaint })),
 );
 const client = new StudioClient();
+const isMac = navigator.platform.startsWith("Mac");
 function App() {
   const [art] = useState(() => new Painting());
   const [tab, setTab] = useState(location.hash.slice(1) || "studio");
@@ -128,9 +129,20 @@ function App() {
               <p>
                 Tek bir kolu Mini-USB veri kablosuyla tak.{" "}
                 {usb.length === 1 ? "USB algılandı." : "Tek kol bekleniyor."}{" "}
-                Sistem tepsisinde Move Studio simgesine sağ tıkla ve “USB kolunu
-                eşleştir” seçeneğine bas. Ardından USB’yi çıkarıp PS’ye kısa
-                bas.
+                {isMac ? (
+                  <>
+                    Menü çubuğunda Move Studio → “USB bağlantısını ayarla…” seç.
+                    Bu işlem kolun Bluetooth hedefini değiştirebilir. Windows’a
+                    dönmek için yeniden eşleştirmen gerekebilir. macOS desteği
+                    deneysel. USB’yi çıkarıp PS’ye bas ve varsa macOS bağlantı
+                    isteğini onayla. Canlı veri gelene kadar bağlantı tamamlanmaz.
+                  </>
+                ) : (
+                  <>
+                    Sistem tepsisinde Move Studio simgesine sağ tıkla ve “USB kolunu
+                    eşleştir” seçeneğine bas. Ardından USB’yi çıkarıp PS’ye kısa bas.
+                  </>
+                )}
               </p>
             )}
             {step === "bt" && (

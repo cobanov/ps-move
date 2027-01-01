@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>NSBluetoothAlwaysUsageDescription</key>
+  <string>Move Studio uses Bluetooth to connect your PlayStation Move controllers and check the target Mac during USB setup.</string>
+  <key>NSCameraUsageDescription</key>
+  <string>Enable the optional PlayStation Eye preview to track the glowing spheres locally.</string>
+</dict>
+</plist>

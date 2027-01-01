@@ -1,0 +1,2 @@
+desktop/*.sh text eol=lf
+scripts/validation/*.sh text eol=lf

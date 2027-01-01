@@ -1,6 +1,12 @@
 name: Desktop preview
 on:
   workflow_dispatch:
+    inputs:
+      target:
+        description: Desktop checks
+        type: choice
+        default: both
+        options: [both, windows, macos]
   push:
     branches: [validation/windows-0.1.2]
     paths-ignore: ['**.md']
@@ -8,6 +14,7 @@ permissions:
   contents: read
 jobs:
   windows:
+    if: github.event_name == 'push' || inputs.target != 'macos'
     runs-on: windows-latest
     timeout-minutes: 50
     steps:
@@ -80,13 +87,38 @@ jobs:
           $msi = Get-ChildItem artifacts/windows-x64/*-standard/*.msi | Select-Object -First 1
           $old = Get-Item -LiteralPath "desktop/target/release/bundle/msi/Move Studio_0.1.0_x64_en-US.msi"
           ./scripts/validation/windows_installer.ps1 -Installer $msi.FullName -PreviousInstaller $old.FullName
-  macos-read-only:
-    if: github.event_name == 'workflow_dispatch'
+  macos-preview:
+    if: github.event_name == 'workflow_dispatch' && inputs.target != 'windows'
     runs-on: macos-latest
+    timeout-minutes: 50
+    env:
+      CARGO_BUILD_JOBS: 2
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
       - name: Compile USB probe without accessing hardware
-        run: clang -std=c11 -Wall -Wextra -Werror scripts/validation/macos_zcm1.c -framework IOKit -framework CoreFoundation -o "$RUNNER_TEMP/move-usb"
-      - name: Build shared filter and run math checks
+        run: |
+          test "$(uname -m)" = arm64
+          clang -std=c11 -Wall -Wextra -Werror scripts/validation/macos_zcm1.c -framework IOKit -framework CoreFoundation -o "$RUNNER_TEMP/move-usb"
+      - name: Build and check the camera-free Apple Silicon app
         working-directory: desktop
-        run: cargo test --locked -p move-motion
+        run: |
+          npm ci --prefix frontend
+          bash Package-macOS.sh
+          cargo fmt --all --check
+          cargo clippy --workspace --all-targets --release --locked -- -D warnings
+          cargo test --release --locked --workspace
+      - name: Check disconnected dashboard in WebKit
+        run: |
+          python3 -m venv "$RUNNER_TEMP/ui-test"
+          python="$RUNNER_TEMP/ui-test/bin/python"
+          "$python" -m pip install playwright==1.66.1
+          "$python" -m playwright install webkit
+          "$python" scripts/validation/offline_dashboard.py --browser webkit
+          node --test desktop/frontend/test/offline.mjs
+          node tests/test-preview.mjs
+          node tests/games.mjs
