@@ -4,6 +4,9 @@
 @font-face{font-family:Geist;src:url('/fonts/geist.woff2') format('woff2');font-weight:100 900;font-display:swap}
 body,button,select{font-family:Geist,Arial,sans-serif}
 .join{margin:20px 0 14px}
+#motionEngine{margin-left:14px}
+#activeEngine{display:block;font-size:12px;color:#b5e3df;margin-top:5px}
+#activeEngine:empty{display:none}
 .join button{display:inline-flex;align-items:center;border-radius:6px;font-size:16px;padding:13px 20px;background:#80e7d4;color:#0c1515;font-weight:600;border:none;cursor:pointer}
 .join button:hover{background:#b2f8e9}
 .join button:disabled{opacity:.68;cursor:default}

@@ -1,5 +1,6 @@
 {
   "name": "move-studio-website",
+  "type": "module",
   "private": true,
   "scripts": {
     "build": "esbuild hero/main.jsx --bundle --minify --outfile=public/hero/hero.js --legal-comments=linked && node assets.mjs && node arcade.mjs"

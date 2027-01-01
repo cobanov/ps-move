@@ -1,4 +1,4 @@
-//! Validation-only WASI adapter. One instance per controller, calibrated data only.
+//! WASI reactor shared by browser play and recording replay. Input units are g and rad/s.
 use move_motion::Tracker;
 use std::cell::{Cell, RefCell};
 

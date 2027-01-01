@@ -6,6 +6,8 @@
 
 [Ürün](#ürün) · [Mimari](#mimari) · [Uygulama sırası](#uygulama-sırası) · [Kabul testleri](#kabul-testleri) · [Sonraki adımlar](#sonraki-adımlar)
 
+[Paket içeriği, WASM ve imzalama adımları](docs/validation/release.md). İmzalı dağıtım için Windows yayıncı sertifikası, Apple Developer ID ve noter profili gerekiyor. Test dalı hazır olana kadar genel indirme adresi korunur.
+
 ## macOS önizlemesi · 1 Ocak 2027
 
 [Windows ve macOS ortak test dalı](https://github.com/cobanov/ps-move/tree/validation/macos-0.1.2) · [GitHub Actions](https://github.com/cobanov/ps-move/actions/runs/53174782364) · [0.1.2 derleme ve test raporu](docs/validation/macos-0.1.2.md) · [İlk USB kontrolü](docs/validation/macos-zcm1.md). Apple Silicon Mac mini’de 14 Rust ve 4 Node testi, WebKit paneli, eski çizimden iki elli Air Paint kaydı ve iki paketin arşiv kontrolleri geçti. Menü çubuğu, USB akışı, fiziksel donanım ve TouchDesigner için canlı doğrulama bekleniyor. Yerel imza kullanıldı. Developer ID ve noter onayı yok.
@@ -21,7 +23,7 @@
 | 2–3 | Rust cihaz yönetimi, USB hedef kontrolü, eşleşmede aynı cihazın 12 saniye veri göndermesi koşulu, çıkış hataları, kol başına zamanlama ve VQF. İki canlı akış varken düzenli cihaz taraması atlanıyor. 250 ms boyunca veri gelmezse kol canlı görünmüyor. 10.622 örnekte yönelim karşılaştırması geçti. | İlk eşleşme ve beş yeniden bağlantı, uyku dönüşü, fiziksel çıktı, sapma ve güç davranışı. Eski kayıt defteri müdahalesi otomatik yapılmıyor. |
 | 4 | Yerel HTTP, WebSocket, ayarlanabilir OSC portu ve TouchDesigner çift tetik örneği. Eski kayıtların saklanan alanlarıyla üretilen 46.301 paket Python ile bayt düzeyinde eşleşti. 18.060 pakette konum ve yönelim birlikteydi. Ayrı karedeki pozun reddi ve zaman aşımı testi geçti. | TouchDesigner’da güncel alıcı, iki tetik ve bir saatlik akış. Kayıtta olmayan kalite ve jiroskop düzeltme alanlarının karşılaştırılması. |
 | 5 | Tauri 2, React ve TypeScript paneli, ortak 3B modeller, tepsi, isteğe bağlı başlangıç, seçilen eski ayarları yedekleyip aktarma. Üç pencere boyutu Edge’de denendi. | Temiz kullanıcı oturumu, paketli uygulamada başlatma, gizleme ve çıkış. |
-| 6 | WebHID ve yerel akış için ortak TypeScript tanımı, isteğe bağlı tarayıcı çıkışı. Neon Hat kontrolleri ve site derlemesi geçti. 10.622 raporda ortak WASM filtresi Python VQF referansına JavaScript filtresinden daha yakındı. | Ham WebHID kalibrasyonu, tarayıcı yükleme süresi, iki kol çıkışı ve eşzamanlı kullanım. Canlı oyun şimdilik JavaScript kullanıyor. |
+| 6 | WebHID ve yerel akış için ortak TypeScript tanımı, isteğe bağlı tarayıcı çıkışı. Neon Hat kontrolleri ve site derlemesi geçti. 10.622 raporda ortak WASM filtresi Python VQF referansına JavaScript filtresinden daha yakındı. | Ham WebHID kalibrasyonu, tarayıcı yükleme süresi, iki kol çıkışı ve eşzamanlı kullanım. Test dalında `/play/?motion=wasm` ile Rust filtresi seçilebilir. Varsayılan JavaScript. |
 | 7 | PS Eye gözetimi, 100 ms geçerlilik, takip kaybında soluk son konum, Air Paint oturumunu koruma. Eski iki elli çizim açıldı, sekme ve görünürlük değişimi sonrasında JSON karşılaştırıldı, PNG çıktı alındı. 450 karede 900 görünürlük kararı OpenCV ile aynıydı. Rust üzerinden OpenCV denemesi daha yavaştı ve 83 MB ek DLL gerektirdi. | Gerçek mesafe hatası, iki elle yeni çizim ve WebView2 kaydı. |
 | 8 | Kamerasız ve özel PS Eye sürümleri için MSI, taşınabilir klasör, ZIP, SHA-256, bağımlılık listesi ve çevrimdışı paket kontrolü. 293 Cargo kaydı ve bileşen bildirimleri paketlendi. GitHub’ın temiz Windows koşucusunda ilk kurulum, kaldırma, 0.1.0 → 0.1.2 → 0.1.0, ayar ve dosya koruması [iki aşamalı denetimin son çalıştırmasında](https://github.com/cobanov/ps-move/actions/runs/53170473974) geçti. | Geliştirici araçları olmayan Windows’ta tam arayüz kontrolü, imza sertifikası, dağıtım incelemesi ve sınırlı beta. |
 
@@ -41,7 +43,7 @@
 - **İlk masaüstü beta** — Windows 11 x64, bir veya iki ZCM1, Bluetooth girişleri, kalibre edilmiş yönelim, RGB, titreşim, panel, OSC ve yerel WebSocket. Kamerasız kurulumda Python, Node.js, Rust, derleyici ve terminal gerekmemeli.
 - **macOS beta** — İlk hedef Apple Silicon. Yalnızca gerçek cihazla geçtiği gösterilen model, işletim sistemi ve kol sayısı ilan edilecek. İlk sürüm için Windows ve macOS ayrı ayrı yayınlanabilir.
 - **Özellik eşitliği** — PS Eye, optik konum, Air Paint, kayıtlar ve eski istemciler doğrulandıktan sonra Python masaüstü sürümünün yerini alacak.
-- **Sonra değerlendir** — ZCM2, Intel Mac, çoklu kamera, Kinect, ağ üzerinden başka bilgisayara aktarım, otomatik güncelleme ve ortak WASM modülü. Her biri için ayrı gerekçe ve test gerekiyor.
+- **Sonra değerlendir** — ZCM2, Intel Mac, çoklu kamera, Kinect, ağ üzerinden başka bilgisayara aktarım, otomatik güncelleme ve WASM filtresini varsayılan yapma. Her biri için ayrı gerekçe ve test gerekiyor.
 - **Kapsam dışında** — Neon Hat’ın oynanış ve görsel değişiklikleri ayrı dalda sürüyor. Bu çalışma yalnızca giriş uyumluluğunu ve dağıtımı kapsıyor.
 
 ## Mimari
@@ -246,6 +248,6 @@ node tests/test-preview.mjs
 ## Sonraki adımlar
 
 1. Standart sürümü geliştirici araçları olmayan bir Windows kullanıcı profilinde aç. İkinci başlatmayı, tepsiden geri getirmeyi, çıkışı ve dosya indirmeyi kontrol et. Mevcut kullanıcı oturumunu ve indirme bağlantısını koru.
-2. Kilit dosyasındaki geri çekilmiş serde 1.0.229 sürümünü sonraki güncellemede değerlendir. Dağıtım incelemesini, gerçek sertifika ile imzalamayı ve zaman damgası doğrulamasını tamamla. PS Eye paketini yerel tut.
+2. Kilit dosyasında serde 1.0.229 yerine 1.0.230 seçildi. Dağıtım incelemesini, gerçek sertifika ile imzalamayı ve zaman damgası doğrulamasını tamamla. PS Eye paketini yerel tut.
 3. Windows fiziksel testlerini en son tek oturumda grupla. Önce BT, IO, IMU ve PWR, sonra WEB, CAM ve ART, en son bir saatlik OSC akışını çalıştır. Sonuçları yapı numarasına göre ayır.
 4. Mac paketini önce yeni bir kullanıcı profilinde aç. Son aşamada [salt okunur USB kontrolü](docs/validation/macos-zcm1.md) ile başla. Seçilen tek kolla eşleştirme ve yeniden bağlantı başarılı olursa ikinci kola geç. Seri numarası ve Bluetooth adresi kaydetme.

@@ -5,6 +5,18 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 Push-Location $PSScriptRoot
 try {
+    if ($TimestampUrl -and !$CertificateThumbprint) {throw 'A timestamp URL requires a code signing identity.'}
+    if ($CertificateThumbprint) {
+        if ($WithLocalEye) {throw 'The private camera helper is excluded from signing.'}
+        if ($CertificateThumbprint -notmatch '^[a-fA-F0-9]{40}$' -or !$TimestampUrl -or !$TimestampUrl.IsAbsoluteUri -or
+            $TimestampUrl.Scheme -ne 'https' -or $TimestampUrl.UserInfo) {
+            throw 'Provide a signing thumbprint and an HTTPS timestamp URL without credentials.'
+        }
+        $cert = Get-ChildItem Cert:\CurrentUser\My -CodeSigningCert |
+            Where-Object {$_.Thumbprint -eq $CertificateThumbprint -and $_.HasPrivateKey -and
+                $_.NotBefore -le (Get-Date) -and $_.NotAfter -gt (Get-Date)}
+        if (!$cert) {throw 'A current code signing certificate with an accessible key is required.'}
+    }
     $version = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
     $edition = if ($WithLocalEye) { 'private-eye' } else { 'standard' }
     $out = Join-Path (Split-Path $PSScriptRoot) "artifacts/windows-x64/$version-$edition"
@@ -39,15 +51,13 @@ try {
     }
     $buildArgs = @('build','--bundles','msi')
     if ($CertificateThumbprint) {
-        if ($WithLocalEye) {throw 'The private camera helper is excluded from signing.'}
-        if ($CertificateThumbprint -notmatch '^[a-fA-F0-9]{40}$' -or !$TimestampUrl -or $TimestampUrl.Scheme -ne 'https') {throw 'Provide a signing certificate thumbprint and HTTPS timestamp URL.'}
         $sign = @{bundle=@{windows=@{certificateThumbprint=$CertificateThumbprint;digestAlgorithm='sha256';timestampUrl=$TimestampUrl.AbsoluteUri;tsp=$true}}}
         $signConfig = Join-Path $env:TEMP ("move-sign-"+[guid]::NewGuid()+'.json')
         $sign | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $signConfig -Encoding utf8NoBOM
         $buildArgs += @('--config',$signConfig)
     }
     try {
-        & ./frontend/node_modules/.bin/tauri.cmd @buildArgs
+        & ./frontend/node_modules/.bin/tauri.cmd @buildArgs -- --locked
         if ($LASTEXITCODE) {throw 'Tauri build failed.'}
     } finally {
         if ($CertificateThumbprint) {Remove-Item -LiteralPath $signConfig}

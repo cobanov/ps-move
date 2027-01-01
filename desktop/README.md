@@ -1,5 +1,7 @@
 # Move Studio · desktop
 
+[Release checklist and signing](../docs/validation/release.md) · [Browser WASM beta](../docs/validation/release.md#browser-motion)
+
 ## Apple Silicon preview
 
 The native Mac app includes the Rust device bridge, motion filter, OSC, dashboard, Air Paint and Neon Hat. It is a local experimental build. See the [macOS report](../docs/validation/macos-0.1.2.md) for evidence and limits. Windows and macOS use the same sensor and OSC code. Pairing is specific to each platform.

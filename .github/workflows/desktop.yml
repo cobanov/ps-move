@@ -39,6 +39,7 @@ jobs:
           node --test desktop/frontend/test/offline.mjs
           node tests/test-preview.mjs
           node tests/games.mjs
+          node --test tests/motion-wasm.mjs
       - name: Check disconnected UI in Edge without device access
         shell: pwsh
         run: |
@@ -49,6 +50,8 @@ jobs:
           & $python -B -m unittest discover -s tests -p test_td.py
           if ($LASTEXITCODE) { throw 'TouchDesigner input guard failed.' }
           & $python scripts/validation/offline_dashboard.py
+          if ($LASTEXITCODE) { throw 'Offline dashboard check failed.' }
+          & $python scripts/validation/browser_motion.py
       - name: Rust workspace
         working-directory: desktop
         run: |
@@ -89,7 +92,7 @@ jobs:
           ./scripts/validation/windows_installer.ps1 -Installer $msi.FullName -PreviousInstaller $old.FullName
   macos-preview:
     if: (github.event_name == 'push' && github.ref == 'refs/heads/validation/macos-0.1.2') || (github.event_name == 'workflow_dispatch' && inputs.target != 'windows')
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 50
     env:
       CARGO_BUILD_JOBS: 2
@@ -112,6 +115,16 @@ jobs:
           cargo fmt --all --check
           cargo clippy --workspace --all-targets --release --locked -- -D warnings
           cargo test --release --locked --workspace
+      - name: Launch the installed standard app on the disposable Mac
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: |
+          set -euo pipefail
+          apps=(artifacts/macos-arm64/*/standard/"Move Studio.app")
+          test "${#apps[@]}" = 1
+          dest="$RUNNER_TEMP/Move Studio.app"
+          ditto "${apps[0]}" "$dest"
+          python3 scripts/validation/installed_window.py "$dest/Contents/MacOS/move-studio"
       - name: Check disconnected dashboard in WebKit
         run: |
           python3 -m venv "$RUNNER_TEMP/ui-test"
@@ -119,6 +132,7 @@ jobs:
           "$python" -m pip install playwright==1.66.1
           "$python" -m playwright install webkit
           "$python" scripts/validation/offline_dashboard.py --browser webkit
+          node --test tests/motion-wasm.mjs
           node --test desktop/frontend/test/offline.mjs
           node tests/test-preview.mjs
           node tests/games.mjs

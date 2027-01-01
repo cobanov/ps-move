@@ -40,6 +40,8 @@ function Assert-MoveSettings {
 Invoke-MoveInstaller '/i' $msi
 try {
     Assert-MovePreview
+    & python "$PSScriptRoot/installed_window.py" $exePath
+    if ($LASTEXITCODE) { throw 'Installed startup check failed.' }
     $currentHash = (Get-FileHash -LiteralPath $exePath).Hash
     New-Item -ItemType Directory -Force -Path $profileDir | Out-Null
     Set-Content -LiteralPath "$profileDir/.idle.json" -Value '180'

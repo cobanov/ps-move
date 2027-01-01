@@ -3,6 +3,8 @@
 import { readFileSync } from "node:fs";
 import { strict as assert } from "node:assert";
 import { WASI } from "node:wasi";
+import { createBrowserTracker } from "../../games/neon-hat/wasm-motion.js";
+import published from "../../website/public/play/motion-v1.js";
 import { MoveInput, radians } from "../../games/neon-hat/move-input.js";
 const moduleBytes = readFileSync(
   new URL(
@@ -11,6 +13,7 @@ const moduleBytes = readFileSync(
   ),
 );
 const compiled = new WebAssembly.Module(moduleBytes);
+const browserModule = new WebAssembly.Module(published);
 function createTracker() {
   const wasi = new WASI({
     version: "preview1",
@@ -63,6 +66,7 @@ for (const [i, row] of capture.entries()) {
   if (!runs.has(slot))
     runs.set(slot, {
       wasm: createTracker(),
+      browser: createBrowserTracker(browserModule),
       js: new MoveInput(0),
       begin: t,
       jsError: [],
@@ -85,6 +89,10 @@ for (const [i, row] of capture.entries()) {
     accel: [0, 6].map((i) => imu.slice(i, i + 3).map((v) => v * 4096)),
     gyro: [3, 9].map((i) => imu.slice(i, i + 3).map((v, k) => v / radians[k])),
   };
+  // Pass only recorded samples through the shipped adapter, with factory
+  // calibration already applied. This does not verify raw WebHID calibration.
+  const delivered = run.browser({...sample, mask: buttons}, ns / 1e6, [0,0,0], radians);
+  assert.ok(distance(delivered, q) < 0.0001, "Browser adapter mismatch at " + i);
   const beginJS = performance.now();
   const accepted = js.track(sample, ns / 1e6);
   run.msJS += performance.now() - beginJS;

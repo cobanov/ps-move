@@ -1,4 +1,5 @@
 import {MoveInput} from './move-input.js';
+import {loadBrowserTracker} from './wasm-motion.js';
 // Website entry bundled by website/arcade.mjs. Local Studio uses its existing bridge.
 import {normalize,outputLength,writeZcm1} from '../../sdk/typescript/index.ts';
 
@@ -9,6 +10,24 @@ export function connectBrowser(emit){
   let next=0,pending=false,generation=0;
   const explain=msg=>{note.textContent=msg};
   const count=()=>slots.filter(Boolean).length;
+  const motion=document.getElementById('motionEngine');
+  const requested=new URLSearchParams(location.search).get('motion')==='wasm';
+  // Start compilation before the click. Never wait before requestDevice().
+  let engine='WASM yükleniyor…';
+  const tracker=requested ? loadBrowserTracker().catch(()=>null).then(factory=>{
+    engine=factory?'WASM beta hazır':'WASM açılamadı · JS etkin';
+    engineLabel();
+    return factory;
+  }) : null;
+  function engineLabel(){
+    if(!motion)return;
+    motion.href=requested?'./':'?motion=wasm';
+    const active=slots.filter(Boolean).map(s=>'0'+(s.id+1)+' '+(s.wasm?'WASM':'JS'));
+    motion.textContent=requested?'Standart filtreye dön':'WASM beta dene';
+    motion.hidden=count()>0;
+    const status=document.getElementById('activeEngine');
+    if(status)status.textContent=requested?(active.join(' · ')||engine):'';
+  }
   function report(){
     const devices=slots.filter(Boolean).map(s=>normalize({
       id:s.id,data:s.data,hz:s.hz,link:'HID',model:'ZCM1',calibrated:false,idle:false
@@ -43,7 +62,7 @@ export function connectBrowser(emit){
     add.disabled=pending||n===2||!navigator.hid;
     add.textContent=n===2?'İki kol bağlı':n?'İkinci kolu bağla':'Kol bağla';
     remove.hidden=!n;
-    outputTools();
+    outputTools();engineLabel();
     report();
   }
   function release(s){
@@ -59,10 +78,14 @@ export function connectBrowser(emit){
     const id=slots.indexOf(null);
     if(id===-1||device.vendorId!==filter.vendorId||device.productId!==filter.productId)return false;
     if(!device.collections.some(c=>c.usagePage===1&&c.usage===5))return false;
+    const createTracker=await tracker;
+    if(version!==generation)return false;
     await device.open();
     if(version!==generation){await device.close();return false}
-    const input=new MoveInput(++next*100000);
-    const s={id,device,output:!!outputLength(device),hz:0,data:null,since:performance.now(),frames:0};
+    const input=new MoveInput(++next*100000,createTracker,()=>{
+      s.wasm=false;engineLabel();
+    });
+    const s={id,device,wasm:!!createTracker,output:!!outputLength(device),hz:0,data:null,since:performance.now(),frames:0};
     s.listener=e=>{
       if(slots[id]!==s)return;
       const now=performance.now(),data=input.read(e.reportId,e.data,now);

@@ -14,7 +14,7 @@ export function decode(id,view){
   const mask=byte(1)|(byte(0)<<8)|((byte(2)&1)<<16)|((byte(3)&240)<<13);
   const buttons={};
   for(const [k,bit] of Object.entries(bits))buttons[k]=Number(!!(mask&(1<<bit)));
-  return {buttons,trigger:Math.round((byte(4)+byte(5))/2),sequence:byte(3)&15,
+  return {buttons,mask,trigger:Math.round((byte(4)+byte(5))/2),sequence:byte(3)&15,
     accel:[axes(12),axes(18)],gyro:[axes(24),axes(30)]};
 }
 
@@ -22,7 +22,8 @@ export function decode(id,view){
 // estimates the zero rate at rest and does not require a USB calibration file.
 export const radians=[5250,4500,5250].map(x=>80*Math.PI/(30*x));
 export class MoveInput{
-  constructor(session){
+  constructor(session,createTracker=null,onFallback=null){
+    this.createTracker=createTracker;this.onFallback=onFallback;this.tracker=null;
     this.session=session;this.frame=0;this.last=null;this.window=[];this.bias=null;
     this.presses=Object.fromEntries(Object.keys(bits).map(k=>[k,0]));
   }
@@ -51,12 +52,23 @@ export class MoveInput{
   }
   track(p,t){
     const gap=this.last===null?0:t-this.last;
-    if(gap>250){this.window=[];this.bias=null;this.q=null;this.session++}
+    if(gap>250){this.window=[];this.bias=null;this.q=null;this.tracker=null;this.session++}
     const step=(p.sequence-this.seq+16)%16;
     if(!step&&gap>0&&gap<6)return null;
     this.last=t;this.seq=p.sequence;
-    if(!this.bias)this.settle(p.accel[1],p.gyro[1],t);
-    else{
+    const settled=!!this.bias;
+    if(!settled)this.settle(p.accel[1],p.gyro[1],t);
+    if(this.bias && this.createTracker){
+      try{
+        this.tracker??=this.createTracker();
+        this.q=this.tracker(p,t,this.bias,radians);
+        return true;
+      }catch{
+        // Continue from the most recent orientation, preserving button edges.
+        this.tracker=null;this.createTracker=null;this.onFallback?.();
+      }
+    }
+    if(settled){
       const dt=Math.min(3,step||1)/(2*87);
       for(let i=0;i<2;i++)this.integrate(p.accel[i],p.gyro[i],dt);
     }
