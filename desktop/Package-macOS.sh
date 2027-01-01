@@ -4,6 +4,8 @@ set -euo pipefail
 cd "$(dirname "$0")"
 export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}" MACOSX_DEPLOYMENT_TARGET=13.0
 bash ./Prepare-macOS.sh "$@"
+# The offline license inventory also reads crates outside the release build.
+cargo fetch --locked --target aarch64-apple-darwin
 ./frontend/node_modules/.bin/tauri build --bundles app --ci --no-sign -- --locked
 base="target/release/bundle/macos/Move Studio.app"
 version=$(plutil -extract CFBundleShortVersionString raw "$base/Contents/Info.plist")

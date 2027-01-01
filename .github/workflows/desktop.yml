@@ -8,7 +8,7 @@ on:
         default: both
         options: [both, windows, macos]
   push:
-    branches: [validation/windows-0.1.2]
+    branches: [validation/windows-0.1.2, validation/macos-0.1.2]
     paths-ignore: ['**.md']
 permissions:
   contents: read
@@ -88,7 +88,7 @@ jobs:
           $old = Get-Item -LiteralPath "desktop/target/release/bundle/msi/Move Studio_0.1.0_x64_en-US.msi"
           ./scripts/validation/windows_installer.ps1 -Installer $msi.FullName -PreviousInstaller $old.FullName
   macos-preview:
-    if: github.event_name == 'workflow_dispatch' && inputs.target != 'windows'
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/validation/macos-0.1.2') || (github.event_name == 'workflow_dispatch' && inputs.target != 'windows')
     runs-on: macos-latest
     timeout-minutes: 50
     env:
