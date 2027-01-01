@@ -1,13 +1,11 @@
 *{box-sizing:border-box}
 :root{font:15px "Segoe UI",system-ui,sans-serif;background:#070d19;color:white;color-scheme:dark}
-body{margin:0;--accent:#89ffe3;--shade:#03232b}
-body[data-game=bow]{--accent:#ffdd91;--shade:#28120d}
-body[data-game=slice]{--accent:#7fefff;--shade:#11142b}
+body{margin:0;--accent:#7fefff;--shade:#11142b}
 main{height:100dvh;min-height:460px;position:relative;overflow:hidden;isolation:isolate}
 canvas,.shade{width:100%;height:100%;position:absolute;inset:0;pointer-events:none}
 .shade{background:linear-gradient(180deg,#020914b8,transparent 21%,transparent 70%,#020612eb),radial-gradient(ellipse at 20% 46%,#030a15be,transparent 54%),linear-gradient(90deg,#06122277,transparent 65%)}
 .playing .shade{background:linear-gradient(#010618a3,transparent 28%,transparent 76%,#040913da)}
-button,a,select,nav,header,footer,.hands,.controls,.keys,.hand,.stats,.eyebrow{display:flex;align-items:center;gap:9px}
+button,a,select,header,footer,.hands,.controls,.keys,.hand,.stats,.eyebrow{display:flex;align-items:center;gap:9px}
 button,a,select{border:1px solid transparent;text-decoration:none;color:inherit;background:none;cursor:pointer;font:600 14px "Segoe UI",sans-serif;justify-content:center;border-radius:12px;height:42px;padding:0 15px}
 svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 button:hover:not(:disabled),select:hover,a:hover{background:#e5f7ff24}
@@ -15,12 +13,9 @@ button:disabled{cursor:default;opacity:.44}
 button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--accent)}
 header,footer{position:absolute;left:3vw;right:3vw;justify-content:space-between}
 header{top:clamp(14px,3.5vh,38px)}
-header>a,header>button,nav,footer{border:1px solid #d7f6ff30;background:#0a1322a6;backdrop-filter:blur(18px);box-shadow:0 8px 36px #0001}
+header>a,header>button,footer{border:1px solid #d7f6ff30;background:#0a1322a6;backdrop-filter:blur(18px);box-shadow:0 8px 36px #0001}
 header>a{gap:4px;padding-left:9px}
 header>button{width:43px;padding:0}
-nav{position:absolute;left:50%;transform:translateX(-50%);border-radius:18px;gap:4px;padding:5px}
-nav button{min-width:110px;white-space:nowrap;color:#d4e0ef;transition:background .2s,color .2s}
-nav button[aria-pressed=true],nav button[aria-pressed=true]:hover{background:#f5faff;color:#0c1a29}
 .intro{position:absolute;top:48%;left:7vw;transform:translateY(-50%);width:min(44vw,615px);text-shadow:0 3px 22px #060f2577}
 .eyebrow,.stats,small{font-size:12px;letter-spacing:.14em;font-weight:700}
 .eyebrow{color:var(--accent);gap:14px}
@@ -52,9 +47,8 @@ footer{bottom:clamp(12px,3vh,32px);min-height:72px;padding:10px 16px 10px 22px;b
 .time div{width:110px;height:3px;background:#fff4;margin-top:5px}.time i{height:100%;display:block;background:var(--accent)}
 [hidden],#status:empty{display:none!important}
 @media(max-width:1110px){.keys{display:none}.intro{width:47vw;left:6vw}.hands{gap:17px}}
-@media(max-width:810px){.hands{gap:12px}.hand span{min-width:42px}.controls{gap:4px}footer{padding-inline:12px}nav button{padding:0 9px;min-width:80px}}
+@media(max-width:810px){.hands{gap:12px}.hand span{min-width:42px}.controls{gap:4px}footer{padding-inline:12px}}
 @media(max-width:680px){header{top:10px}header a{font-size:0;gap:0;padding:7px}header>button{width:35px}
-nav{gap:0;padding:3px}nav button{font-size:12px;gap:4px;padding:0 6px;min-width:0;height:35px}nav svg{display:none}
 .intro{top:auto;transform:none;bottom:150px;width:87vw;left:7vw}.shade{background:linear-gradient(#02061a55,transparent 28%,#030918d1 58%,#050816)}
 h1{font-size:52px;margin:6px 0 10px}.stats{margin:14px 0}p{font-size:15px}#start{height:45px}#hint{font-size:12px;margin-top:7px}
 footer{flex-direction:column;gap:9px;padding:10px 6px;bottom:8px}.hands{justify-content:space-evenly;width:100%}

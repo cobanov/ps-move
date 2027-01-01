@@ -1,16 +1,11 @@
 <!doctype html>
-<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Move Arcade · Move Studio</title><link rel="icon" href="/img/mark.svg"><link rel="stylesheet" href="/play/arcade.css"></head>
-<body data-game="fish">
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Neon Hat · Move Studio</title><link rel="icon" href="/img/mark.svg"><link rel="stylesheet" href="/play/arcade.css"></head>
+<body>
 <main>
  <canvas id="scene"></canvas><canvas id="play"></canvas>
  <div class="shade"></div>
  <header>
   <a href="/" title="Move Studio’ya dön"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Studio</a>
-  <nav aria-label="Oyunlar">
-  <button data-id="fish"><svg viewBox="0 0 24 24"><path d="M3 6l6 5q6-9 13 1-7 10-13 1l-6 5ZM17 11h1"/></svg>Balık</button>
-  <button data-id="bow"><svg viewBox="0 0 24 24"><circle cx="11" cy="13" r="9"/><circle cx="11" cy="13" r="5"/><path d="M11 13 21 3m-4 0v4h4"/></svg>Okçuluk</button>
-  <button data-id="slice"><svg viewBox="0 0 24 24"><path d="M9 13 19 2l3 3-10 11m-6-5 8 8m-5-3-6 6m4-13L2 4l2-2 7 6m5 8 6 6"/></svg>Işın kılıcı</button>
-  </nav>
   <button id="full" aria-label="Tam ekran" title="Tam ekran"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg></button>
  </header>
  <section class="intro" id="splash">
@@ -43,7 +38,7 @@
    <div class="hand" id="h0"><i></i><div><strong>Move 01</strong><span>—</span></div><em></em></div>
    <div class="hand" id="h1"><i></i><div><strong>Move 02</strong><span>—</span></div><em></em></div>
   </div>
-  <div class="keys"><span><kbd>MOVE</kbd> Merkezle</span><span><kbd>START</kbd> Mola</span><span><kbd>SELECT</kbd> Oyun</span></div>
+  <div class="keys"><span><kbd>MOVE</kbd> Merkezle</span><span><kbd>START</kbd> Mola</span></div>
   <div class="controls">
    <select id="slot" aria-label="Kumanda"><option value="both">Çift kılıç</option><option value="0">Move 01</option><option value="1">Move 02</option></select>
    <select hidden id="source"><option value="imu">Yön</option></select>
@@ -51,5 +46,5 @@
    <button id="pause" title="Duraklat" aria-label="Duraklat">Ⅱ</button><button id="restart" title="Turu sıfırla" aria-label="Turu sıfırla">↻</button>
   </div>
  </footer>
-</main><script type="module" src="/play/arcade.js?v=26"></script>
+</main><script type="module" src="/play/arcade.js?v=27"></script>
 </body></html>

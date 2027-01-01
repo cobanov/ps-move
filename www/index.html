@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Move Studio · PS Move for Windows</title><link rel="preload" href="/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
-<meta name="description" content="Use PS3 Move controllers on Windows for 3D drawing, motion games and live OSC data in TouchDesigner.">
+<meta name="description" content="Use PS3 Move controllers on Windows for 3D drawing, Neon Hat and live OSC data in TouchDesigner.">
 <meta name="theme-color" content="#101112"><meta property="og:title" content="Move Studio">
 <meta property="og:description" content="Two PlayStation Move controllers, one 3D canvas. Free and open source for Windows.">
 <meta property="og:image" content="https://psmove.cobanov.dev/img/og.png"><meta name="twitter:card" content="summary_large_image">
@@ -13,13 +13,13 @@
 <body>
 <a class="skip" href="#content">Skip to content</a>
 <header><a class="logo" href="/"><img alt="" src="img/mark.svg" width="36" height="36">Move Studio</a>
-<nav><a href="#inside">Demos</a><a href="/play/#slice">Arcade</a><a href="#setup">Setup</a><a href="https://github.com/cobanov/ps-move">GitHub ↗</a></nav></header>
+<nav><a href="#inside">Demos</a><a href="/play/">Neon Hat</a><a href="#setup">Setup</a><a href="https://github.com/cobanov/ps-move">GitHub ↗</a></nav></header>
 <main id="content">
 <section class="lead">
 <div class="copy"><p class="code"><i></i> Windows 11 &nbsp; / &nbsp; Open source</p>
 <h1>Turn your PS Moves into <em>3D brushes</em></h1>
-<p class="sub">Draw with both hands in TouchDesigner, stream motion to Python or take a swing in the browser arcade.</p>
-<div class="actions"><a class="get" href="/play/#slice"><svg width="17" height="17" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M4 2L18 10L4 18Z"/></svg> Play in browser</a><a href="#inside">Watch demo <span>0:26 ↓</span></a></div>
+<p class="sub">Draw with both hands in TouchDesigner, stream motion to Python or slice neon cubes in Neon Hat.</p>
+<div class="actions"><a class="get" href="/play/"><svg width="17" height="17" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M4 2L18 10L4 18Z"/></svg> Play Neon Hat</a><a href="#inside">Watch demo <span>0:26 ↓</span></a></div>
 <p class="compat">Browser beta · Paired ZCM1 · Desktop Chrome or Edge.<br><a href="#setup">First time? Pair your controller →</a></p>
 </div>
 <figure aria-label="Interactive 3D model of two PS3 Move controllers">
@@ -42,19 +42,18 @@
 </section>
 <script type="module" src="/demo.js"></script>
 <section id="setup"><div><p class="code">Getting started</p><h2>From the drawer<br>to the canvas</h2><p>Tested on Windows 11 with two PS3-era ZCM1 wands. Start with a Mini-USB data cable and Bluetooth.</p><a class="get download" href="https://github.com/cobanov/ps-move/archive/refs/heads/main.zip">Download source ↓</a>
-<p class="browser-note"><b>Already paired?</b> Unplug USB, press PS and open <a href="/play/#slice">Arcade</a> in desktop Chrome or Edge. Click <b>Kol bağla</b>, select your controller and keep it still for one second. Press MOVE to start. Repeat for a second wand.</p></div>
+<p class="browser-note"><b>Already paired?</b> Unplug USB, press PS and open <a href="/play/">Neon Hat</a> in desktop Chrome or Edge. Click <b>Kol bağla</b>, select your controller and keep it still for one second. Repeat for a second wand, then press MOVE to start.</p></div>
 <ol><li><h3>Install the bridge</h3><p>Extract the source, install Python 3.12 x64 and run this in the project folder.</p><div class="cmd"><code>py -3.12 setup.py</code><button>Copy</button></div></li>
-<li><h3>Pair one wand at a time</h3><p>Connect over USB, run <code>Pair.cmd</code> as administrator and follow the prompts. Open <code>Start.cmd</code> for the desktop dashboard. Browser games use WebHID directly after pairing, with approximate orientation and no camera.</p></li>
+<li><h3>Pair one wand at a time</h3><p>Connect over USB, run <code>Pair.cmd</code> as administrator and follow the prompts. Open <code>Start.cmd</code> for the desktop dashboard. Neon Hat uses WebHID directly after pairing, with approximate orientation and no camera.</p></li>
 <li><h3>Add depth with PS Eye</h3><p>Follow the <a href="https://github.com/cobanov/ps-move#add-the-camera">camera setup</a>, calibrate the distance and open <code>AirPaint.toe</code> in TouchDesigner. Or use <code>Paint.cmd</code> for the standalone canvas.</p></li></ol></section>
 </main>
 <footer><div class="foot"><div><a class="logo" href="/"><img src="img/mark.svg" width="28" height="28" alt="">Move Studio</a><p>Made by <a href="https://cobanov.dev">Mert Cobanov</a></p></div>
 <div><b>Project</b><a href="https://github.com/cobanov/ps-move">Source code</a><a href="/media/move-studio.mp4" download>Demo video</a><a href="https://github.com/cobanov/ps-move/issues">Report an issue</a></div>
 <div><b>Guides</b><a href="https://github.com/cobanov/ps-move/tree/main/painting">Air Paint</a><a href="https://github.com/cobanov/ps-move/blob/main/docs/OSC.md">OSC reference</a></div>
 <div><b>About</b><a href="https://github.com/cobanov/ps-move/blob/main/LICENSE">MIT license</a><a href="#privacy" id="notice">Privacy</a></div></div>
-<details id="privacy"><summary>Site analytics</summary><p>This site counts visits with self-hosted OpenAnalytics and Cloudflare Web Analytics. OpenAnalytics stores a random visitor ID in local storage and records page views, clicked labels, referral, screen size, browser, device and approximate city and country. It does not save your IP address or what you type. Cloudflare counts views without cookies. The desktop app runs locally. The browser arcade requests access to the controller you select. It processes reports locally, without a camera or telemetry upload. The home page does not request device access.</p></details>
+<details id="privacy"><summary>Site analytics</summary><p>This site counts visits with self-hosted OpenAnalytics and Cloudflare Web Analytics. OpenAnalytics stores a random visitor ID in local storage and records page views, clicked labels, referral, screen size, browser, device and approximate city and country. It does not save your IP address or what you type. Cloudflare counts views without cookies. The desktop app runs locally. Neon Hat requests access to the controller you select. It processes reports locally, without a camera or telemetry upload. The home page does not request device access.</p></details>
 <small>Independent project. PlayStation and PlayStation Move are trademarks of Sony Interactive Entertainment. TouchDesigner is a trademark of Derivative.</small></footer>
 <script>
 document.querySelector('.cmd button').onclick=async function(){try{await navigator.clipboard.writeText(this.previousElementSibling.textContent);this.textContent='Copied'}catch{this.textContent='Select text'}setTimeout(()=>this.textContent='Copy',1700)};
 document.querySelector('#notice').onclick=()=>document.querySelector('details').open=true;
 </script></body></html>
-

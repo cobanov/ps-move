@@ -2,15 +2,15 @@
 
 Use two PS3 Move controllers as pressure-sensitive 3D brushes, motion controllers for games, or live inputs for an installation. Move Studio runs on Windows and streams data to Python and TouchDesigner on the same PC.
 
-[Play in the browser](https://psmove.cobanov.dev/play/#slice) · [Watch the demo](https://psmove.cobanov.dev/#inside) · [Website](https://psmove.cobanov.dev) · [Download source](https://github.com/cobanov/ps-move/archive/refs/heads/main.zip) · [Air Paint](painting/README.md) · [OSC reference](docs/OSC.md)
+[Play in the browser](https://psmove.cobanov.dev/play/) · [Watch the demo](https://psmove.cobanov.dev/#inside) · [Website](https://psmove.cobanov.dev) · [Download source](https://github.com/cobanov/ps-move/archive/refs/heads/main.zip) · [Air Paint](painting/README.md) · [OSC reference](docs/OSC.md)
 
 ![Two strokes drawn simultaneously with real PS Move controllers in Air Paint](www/img/paint.png)
 
 **Start with Bluetooth.** A single wand is enough to inspect buttons, trigger pressure, battery, accelerometer, gyroscope, magnetometer and orientation. Add a second for two-handed play. Add a PS Eye to record the position of each lit sphere.
 
-## Browser arcade · experimental
+## Neon Hat in the browser · experimental
 
-If Windows already recognizes your ZCM1 over Bluetooth, try [Neon Hat](https://psmove.cobanov.dev/play/#slice), [archery](https://psmove.cobanov.dev/play/#bow) or [fishing](https://psmove.cobanov.dev/play/#fish) in desktop Chrome or Edge. You can skip Python, the desktop bridge and camera for these games.
+If Windows already recognizes your ZCM1 over Bluetooth, try [Neon Hat](https://psmove.cobanov.dev/play/) in desktop Chrome or Edge. You can skip Python, the desktop bridge and camera for this game.
 
 1. Disconnect USB, tap PS and check that the controller connects to Windows.
 2. Click **Kol bağla** on the game page and choose the motion controller in the browser picker. Set it down for one second to let the game zero the gyroscope. Wait for a report rate and the ready message.
@@ -47,7 +47,7 @@ Hold the wand upright, buttons facing you. **Recenter** or **Start + Select** fo
 
 ## Add the camera
 
-Air Paint needs this step. The dashboard and orientation games work without it.
+Air Paint needs this step. The dashboard and Neon Hat in orientation mode work without it.
 
 1. Connect the PS Eye directly to the PC. The tested camera used iPi Soft WinUSB on **the camera interface only** (USB `1415:2000`, interface `00`). Check Device Manager before making changes. Leave the microphone, Bluetooth adapter and other USB devices alone.
 2. Install Visual Studio 2022 Build Tools with Desktop development with C++ and the Windows SDK. Open **x64 Native Tools Command Prompt for VS 2022** in the project folder and run `py -3.12 setup.py --eye`. This builds the camera helpers using [PS3EYEDriver](https://github.com/zelmon64/PS3EYEDriver/tree/c8d80a6f705c0a40887d60963991fc92c46530be) and [libusb 1.0.30](https://github.com/libusb/libusb/releases/tag/v1.0.30).
@@ -61,7 +61,7 @@ Single-camera depth is estimated from apparent sphere size. Direct sunlight, ove
 | Project | Try it |
 | --- | --- |
 | [Air Paint](painting/README.md) | Open `painting/AirPaint.toe` in TouchDesigner or run `Paint.cmd`. Squeeze both triggers, rotate the drawing with Triangle and save with Circle. |
-| [Move Arcade](http://127.0.0.1:8765/ui/games.html) | Select **Arcade** in the dashboard. Fish in Ay Gölü, draw a bow in Kızıl Vadi or use two blades in Neon Hat. Menus are in Turkish. |
+| [Neon Hat](http://127.0.0.1:8765/ui/games.html) | Select **Neon Hat** in the dashboard. Slice the cubes with one or two controllers. Menus are in Turkish. |
 | [OSC](docs/OSC.md) | Listen on `127.0.0.1:9000` for two independent streams. |
 | [Python](client.py) | Run `.venv\Scripts\python.exe client.py` while Studio is open. The client shares the running bridge. |
 
@@ -80,7 +80,7 @@ for wand in state()["devices"]:
         print(wand["id"], sample["trigger"], sample["quat"])
 ```
 
-For continuous input, iterate over `client.updates()` with `async for`. The dashboard, WebSocket and OSC default to loopback. Keep them local. The hosted arcade is a separate, read-only WebHID client. It never opens a connection to the desktop bridge.
+For continuous input, iterate over `client.updates()` with `async for`. The dashboard, WebSocket and OSC default to loopback. Keep them local. The hosted game is a separate, read-only WebHID client. It never opens a connection to the desktop bridge.
 
 ## Troubleshooting
 
@@ -105,7 +105,7 @@ See [website development](DESIGN.md) for the interactive controller model and st
 
 Original code is available under the [MIT license](LICENSE). Dependencies retain their own licenses. The Windows runtime and camera libraries are fetched separately. TouchDesigner is separate software from [Derivative](https://derivative.ca/).
 
-- [Three.js](ui/THREE-LICENSE.txt) for rendering and [gokayfem's shader work](ui/SHADER-LICENSE.txt) for the water effect.
+- [Three.js](ui/THREE-LICENSE.txt) for rendering.
 - [Stageshow](web/hero/kit/LICENSE) for reduced-motion support. [React and bundled notices](www/hero/hero.js.LEGAL.txt).
 - [Geist](www/fonts/geist-LICENSE.txt) and [Geist Mono](www/fonts/geist-mono-LICENSE.txt) from Vercel.
 

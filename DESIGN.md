@@ -1,6 +1,6 @@
 # Website
 
-Move Studio uses the desktop application's controller geometry as an interactive product illustration. Drag the pair or use the arrow keys and Home with the viewer focused. The two sphere colours match the brushes. The 26-second video replays a saved two-handed drawing, then shows recorded sensor plots with paths extracted from the coloured lights and a recorded arcade round. The stroke timing is illustrative. Only the edited silent demo is distributed.
+Move Studio uses the desktop application's controller geometry as an interactive product illustration. Drag the pair or use the arrow keys and Home with the viewer focused. The two sphere colours match the brushes. The 26-second video replays a saved two-handed drawing, then shows recorded sensor plots with paths extracted from the coloured lights and a recorded Neon Hat round. The stroke timing is illustrative. Only the edited silent demo is distributed.
 
 Geist sets headlines and body text. Geist Mono identifies technical details. Both are self-hosted. Dark graphite surfaces leave colour to the products and artwork. The layout collapses to a single column on small screens.
 
@@ -11,6 +11,12 @@ Use Node.js with npm. In `web`, run `npm ci` then `npm run build` to bundle the 
 `www/wrangler.jsonc` targets the official domain. Before hosting a fork, replace the domain, links and metadata, remove the OpenAnalytics script and update the privacy text. No visitor analytics run in the desktop bridge.
 
 [Viewer checks](web/hero/REHEARSAL.md)
+
+## Neon Hat
+
+The game starts at `ui/games.html`. The round loop lives in `ui/games.js`, with title motion in `ui/lobby.js`, calibration in `ui/prepare.js` and hit detection in `ui/blades.js`. The desktop dashboard links directly to the game. The browser entry is `/play/`. Older bookmarks with a game fragment also open Neon Hat.
+
+Run `node tests/games.mjs` from the repository root. For game-only changes, run `node arcade.mjs` from `web` after installing dependencies. Commit the rebuilt `www/play` files with the source.
 
 ## Browser mode
 

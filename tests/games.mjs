@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {aimed,project,bowPoints} from '../ui/gameplay.js';
+import {aimed,project} from '../ui/gameplay.js';
 import {LobbyBlade} from '../ui/lobby.js';
 import {Hand,sliceHit,cuts} from '../ui/blades.js';
 // Measurements from the real two-wand session and 50 cm calibration.
@@ -8,13 +8,10 @@ const q2=[.931293315052564,-.254023645392155,.174903796958028,-.193838620325648]
 const uv=[.49278551330134696,.4737685671614809];
 assert.ok(aimed(q,q).every(v=>Math.abs(v-.5)<1e-10));
 assert.deepEqual(project(uv,uv),[.5,.5]);
-assert.equal(bowPoints(0,82),100);
-assert.equal(bowPoints(82,82),20);
-assert.equal(bowPoints(83,82),0);
 const a=new Hand(0),b=new Hand(1);
 a.data={quat:q};b.data={quat:q2};
 a.center('imu');b.center('imu');
-a.step(.01,1000,1,true,true);b.step(.01,1000,1,true,true);
+a.step(.01,1000,1,true);b.step(.01,1000,1,true);
 assert.equal(a.pos.x,310);assert.equal(b.pos.x,690);
 a.center('imu');
 assert.equal(a.trace.length,0);assert.equal(b.trace.length,1);assert.deepEqual(b.home,q2);
@@ -69,7 +66,7 @@ assert.ok(cuts({id:0,...path},target));
 assert.ok(!cuts({id:1,...path},target));
 assert.ok(cuts({id:1,...path},{...target,id:1}));
 assert.ok(!cuts({id:0,trace:[],pos:center},target));
-console.log('Arcade · independent hands, stale samples, colour matching, four directions, scoring and optical home passed.');
+console.log('Neon Hat · independent hands, stale samples, colour matching, four directions, scoring and optical home passed.');
 
 import {HoldTimer} from '../ui/prepare.js';
 const timer=new HoldTimer();

@@ -1,11 +1,10 @@
-import {clamp,aimed,project} from './gameplay.js?v=24';
+import {clamp,aimed,project} from './gameplay.js?v=27';
 export class Hand{
  constructor(id){
    this.id=id;this.side=id===0?-1:1;this.xy=[.5,.5];this.trace=[];this.pos={x:0,y:0};
-   this.last=0;this.home=null;this.data=null;this.clear()
+   this.last=0;this.home=null;this.data=null
  }
- clear(){this.click=this.release=false}
- reset(){this.trace.length=0;this.snap=true;this.clear()}
+ reset(){this.trace.length=0;this.snap=true}
  pose(source){return source==='eye'?this.data?.optical?.uv:this.data?.quat}
  online(now,source){return now-this.last<250&&!!this.pose(source)}
  center(source){
@@ -16,7 +15,7 @@ export class Hand{
    if(!this.data){this.home=null;this.reset();return null}
    const first=prev?.session!==this.data.session;
    if(first){
-     this.home=null;this.held=this.data.trigger>=90;this.reset()
+     this.home=null;this.reset()
    }
    if(!first&&prev.frame===this.data.frame)return null;
    if(now-this.last>145||source==='eye'&&!prev?.optical)this.reset();
@@ -25,16 +24,12 @@ export class Hand{
    if(!p){this.reset();return null}
    if(!this.home)this.center(source);
    this.xy=source==='eye'?project(p,this.home):aimed(p,this.home);
-   if(!this.held&&(this.data.trigger>88||(!first&&this.data.presses.t>prev.presses.t))){
-     this.held=true;this.click=true
-   }
-   if(this.held&&this.data.trigger<46){this.held=false;this.release=true}
    return first?null:prev
  }
- step(dt,w,time,dual,fast){
+ step(dt,w,time,dual){
    const x=clamp(this.xy[0]+(dual?.19*this.side:0),.045,.955)*w;
    const y=clamp(this.xy[1],.15,.86)*1000;
-   const f=this.snap?1:1-Math.exp(-dt*(fast?46:25));
+   const f=this.snap?1:1-Math.exp(-dt*46);
    this.snap=false;
    this.pos.x+=(x-this.pos.x)*f;this.pos.y+=(y-this.pos.y)*f;
    this.trace.push({...this.pos,t:time});
@@ -56,4 +51,3 @@ export function cuts(h,o){
  const prev=h.trace[h.trace.length-2];
  return Math.hypot(o.x-b.x,o.y-b.y)<o.r*1.18||sliceHit(prev,b,o)
 }
-
