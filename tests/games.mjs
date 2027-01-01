@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {aimed,project,bowPoints} from '../ui/gameplay.js';
+import {LobbyBlade} from '../ui/lobby.js';
 import {Hand,sliceHit,cuts} from '../ui/blades.js';
 // Measurements from the real two-wand session and 50 cm calibration.
 const q=[.918594757117323,-.170590786510102,-.158428758516334,-.319347434981722];
@@ -20,6 +21,39 @@ assert.equal(a.trace.length,0);assert.equal(b.trace.length,1);assert.deepEqual(b
 a.last=100;
 assert.equal(a.online(150,'imu'),true);assert.equal(a.online(150,'eye'),false);
 assert.equal(a.online(355,'imu'),false);
+// The lobby follows each real pose without moving the game's home or hit history.
+const previews=[new LobbyBlade(0),new LobbyBlade(1)];
+const [cyan,pink]=previews;
+a.last=100;
+const stepLobby=now=>previews.forEach((blade,i)=>blade.update([a,b][i],'imu',now,.016,now/1000));
+b.data=null;
+stepLobby(100);
+assert.ok(cyan.open>0&&pink.open===0);
+b.data={quat:q2};b.last=116;
+for(let now=116;now<324;now+=16)stepLobby(now);
+assert.ok(cyan.open>.95&&pink.open>.95);
+assert.ok(cyan.pos.x<0&&pink.pos.x>0);
+const startX=cyan.pos.x,otherX=pink.pos.x;
+a.data={quat:q2};a.last=324;
+stepLobby(324);
+assert.ok(Math.abs(cyan.pos.x-startX)>10&&Math.abs(pink.pos.x-otherX)<1);
+assert.deepEqual(a.home,q);
+assert.equal(a.trace.length,0);
+assert.equal(b.trace.length,1);
+stepLobby(370);
+assert.equal(pink.home,null);
+assert.equal(pink.trace.length,0);
+assert.ok(cyan.open>pink.open);
+b.last=380;b.side=-1;a.side=1;
+stepLobby(380);
+assert.deepEqual(pink.home,q2);
+assert.equal(cyan.trace.length,1);
+assert.equal(pink.side,-1);
+b.data={optical:{uv}};
+pink.update(b,'eye',382,.016,.382);
+assert.deepEqual(pink.home,uv);
+assert.equal(pink.trace.length,1);
+console.log('Lobby · independent motion, stale hand, side swap, optical source and isolated calibration passed.');
 // Collision geometry only. No network or hardware output.
 const left={x:0,y:90},right={x:170,y:90},center={x:80,y:90};
 const target={...center,r:35,angle:0,id:0};

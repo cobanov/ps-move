@@ -1,4 +1,5 @@
-import * as art from './scenes.js?v=24';
+import * as art from './scenes.js?v=26';
+import {LobbyBlade} from './lobby.js?v=26';
 import {makeBackdrop} from './light.js?v=24';
 import {clamp,bowPoints,edge} from './gameplay.js?v=24';
 import {Hand,cuts} from './blades.js?v=24';
@@ -14,6 +15,7 @@ const titles={
  slice:['03   /   IŞIN KILICI','Neon Hat','Halka belirdiğinde küpü okun yönünde kes. İki kılıçla oynarken küple aynı renkteki kılıcı kullan.']
 };
 const modes=Object.keys(titles),hands=[new Hand(0),new Hand(1)];
+const lobby=hands.map(h=>new LobbyBlade(h.id));
 let mode='fish',phase='ready',slot=0,source='imu',flipped=false,saber=null,selected=false,socket,latest;
 let W=1400,t=0,elapsed=0,score=0,record=0,combo=0,round=0,game,fx=[],popup=[];
 let notice='',until=0,lost=0,stamp=performance.now(),hud=0;
@@ -40,6 +42,7 @@ function setup(m){
  mode=m;phase='ready';
  const url='#'+m;if(location.hash!==url)history.replaceState(null,'',url);document.body.dataset.game=mode;
  const multi=mode==='slice';
+ if(!multi)for(const b of lobby)b.reset(b.side);
  if(multi&&saber===null&&hands.every(h=>h.data?.quat))saber='both';
  $('slot').options[0].hidden=!multi;
  $('slot').options[0].disabled=!multi;
@@ -68,6 +71,7 @@ function panel(){
 function start(){
  if(!active().every(h=>h.online(performance.now(),source)))return;
  if(phase==='prep'||phase==='play')return;
+ for(const b of lobby)b.reset(b.side);
  if(phase==='pause'){
    for(const h of active())h.center(source);
    phase='play'
@@ -254,14 +258,21 @@ function spawn(h,n,offset){
  Object.assign(o,{id:h.id,active:true,born:elapsed+offset,
    travel:Math.max(1.33,2.05-elapsed*.013),angle,x0:x,y0:[10,144,-89,93,-45][(n+h.id)%5]})
 }
-function slicing(playing){
+function slicing(playing,now,dt){
  if(!playing){
   const compact=W<860,cx=W*(compact?.52:.728),cy=compact?255:439,scale=Math.min(1,W/1360)*(compact?1.15:1);
   c.save();c.translate(cx,cy);c.scale(scale,scale);
-  art.cube(-127,-28+Math.sin(t*2)*9,91,0,0,t,true);
-  art.cube(133,58+Math.cos(t*2)*9,91,1,Math.PI/2,t+1,true);
-  art.blade({id:0,side:-1,trace:[],pos:{x:36,y:64}},t,true);
-  art.blade({id:1,side:1,trace:[],pos:{x:-39,y:80}},t,true);
+  for(const b of lobby){
+   if(phase==='ready')b.update(hands[b.id],source,now,dt,t);
+   else b.reset(b.id===0?-1:1)
+  }
+  const open=Math.max(lobby[0].open,lobby[1].open);
+  art.cube(127*lobby[0].side,-28-103*open+Math.sin(t*2)*9,91,0,0,t,true);
+  art.cube(133*lobby[1].side,58-166*open+Math.cos(t*2)*9,91,1,Math.PI/2,t+1,true);
+  for(const b of lobby){
+   b.opacity=1-.82*(open-b.open);
+   art.blade(b,t,true)
+  }
   c.restore();return ''
  }
  if(elapsed>=game.next){
@@ -322,6 +333,7 @@ function updateHUD(now,who,missing){
    msg=!missing.data?n+' için PS’ye bas':source==='eye'?
    !latest.camera?.enabled?'PS Eye kapalı · Yön modunu seç':n+' küresini kameraya göster':n+' yön verisi bekleniyor'
  }else if(!dual())msg='Hazırlığa geçmek için MOVE’a bas';
+ if(ok&&phase==='ready'&&mode==='slice')msg=dual()?'İki kılıcı da dene. MOVE ile hazırlan.':'Kılıcını dene. MOVE ile hazırlan.';
  if(ok&&phase==='pause')msg='Nişan al, MOVE ile devam et';
  write('hint',msg);$('start').disabled=!ok;
  write('status',now<until?notice:!ok&&phase==='play'?msg:'');
@@ -352,7 +364,7 @@ function tick(now){
  }else if(phase!=='play'||playing){
    if(phase!=='pause')t+=dt;
    bg.draw(t);c.clearRect(0,0,W,1000);art.ambient(mode,t);
-   const msg=mode==='fish'?fishing(who[0],playing):mode==='bow'?archery(who[0],dt,playing):slicing(playing);
+   const msg=mode==='fish'?fishing(who[0],playing):mode==='bow'?archery(who[0],dt,playing):slicing(playing,now,dt);
    if(playing){
     effects(dt);if(mode!=='slice')reticle(who[0].pos);write('prompt',msg);
     if(elapsed>=60){phase='end';panel()}

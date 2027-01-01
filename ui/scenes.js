@@ -170,7 +170,7 @@ export function blade(h,t,ready=false){
  const {x,y}=h.pos,col=neon[h.id],sign=h.side,trace=h.trace;
  const tail=trace[0]||h.pos;
  const sway=ready?0:Math.max(-.45,Math.min(.45,(tail.x-x)/280));
- let angle=sign*(ready?.55:.32)+sway;
+ const angle=ready?h.angle:sign*.32+sway;
  c.save();c.globalCompositeOperation='lighter';
  if(trace.length>1){
   for(let j=1;j<trace.length;j++){
@@ -180,7 +180,7 @@ export function blade(h,t,ready=false){
    c.globalAlpha=f*.16;poly(col,[a.x,a.y],[b.x,b.y],[x+sin(angle)*145,y+cos(angle)*145])
   }
  }
- c.globalAlpha=1;c.translate(x,y);c.rotate(-angle);
+ c.globalAlpha=ready?h.opacity:1;c.translate(x,y);c.rotate(-angle);
  const len=ready?268:181;
  c.shadowColor=col;c.shadowBlur=31;
  for(const [size,color] of [[52,col+'22'],[30,col+'55'],[19,col],[10,'#fff']])line(color,size,[0,-7],[0,len]);

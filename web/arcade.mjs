@@ -8,7 +8,7 @@ await build({...bundle,external:['/fonts/*'],entryPoints:['play.css'],outfile:fo
 await writeFile(folder+'/SHADER-LICENSE.txt',(await readFile('../ui/SHADER-LICENSE.txt','utf8')).trimEnd()+'\n')
 let html=await readFile('../ui/games.html','utf8')
 html=html.replace(/<link rel="stylesheet".*?<\/head>/,'<link rel="stylesheet" href="/play/arcade.css"></head>')
- .replace(/src="\/ui\/games.js[^"]+"/,'src="/play/arcade.js"')
+ .replace(/src="\/ui\/games\.js([^"]*)"/,'src="/play/arcade.js$1"')
  .replace('href="data:,"','href="/img/mark.svg"')
  .replace('<button id="start"',`<div class="join">
    <button id="connectMove" disabled>Kol bağla</button><button id="releaseMove" hidden>Bağlantıyı kes</button>
