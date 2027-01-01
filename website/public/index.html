@@ -42,7 +42,7 @@
 </section>
 <script type="module" src="/demo.js"></script>
 <section id="setup"><div><p class="code">Getting started</p><h2>From the drawer<br>to the canvas</h2><p>Tested on Windows 11 with two PS3-era ZCM1 wands. Start with a Mini-USB data cable and Bluetooth.</p><a class="get download" href="https://github.com/cobanov/ps-move/archive/refs/heads/main.zip">Download source ↓</a>
-<p class="browser-note"><b>Desktop preview · 0.1.0</b> The Rust and Tauri build is in local development for Windows x64. The source download above still uses Python. Native macOS pairing is experimental.</p>
+<p class="browser-note"><b>Desktop preview · 0.1.1</b> The Rust and Tauri build is in local development for Windows x64. The source download above still uses Python. Native macOS pairing has not been verified.</p>
 <p class="browser-note"><b>Already paired?</b> Unplug USB, press PS and open <a href="/play/">Neon Hat</a> in desktop Chrome or Edge. Click <b>Kol bağla</b>, select your controller and keep it still for one second. Repeat for a second wand, then press MOVE to start.</p></div>
 <ol><li><h3>Install the bridge</h3><p>Extract the source, install Python 3.12 x64 and run this in the project folder.</p><div class="cmd"><code>.\Setup.cmd</code><button>Copy</button></div></li>
 <li><h3>Pair one wand at a time</h3><p>Connect over USB, run <code>scripts\Pair.cmd</code> as administrator and follow the prompts. Open <code>Start.cmd</code> for the desktop dashboard. Neon Hat uses WebHID directly after pairing, with approximate orientation and no camera.</p></li>

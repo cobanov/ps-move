@@ -5,12 +5,16 @@ import {
   type StudioState,
 } from "../../../sdk/typescript/index.ts";
 import "./studio.css";
+import { Painting } from "./paint";
+import { Settings } from "./Settings";
+const Dashboard = lazy(() => import("./Dashboard"));
 
 const AirPaint = lazy(() =>
   import("./AirPaint").then((module) => ({ default: module.AirPaint })),
 );
 const client = new StudioClient();
 function App() {
+  const [art] = useState(() => new Painting());
   const [tab, setTab] = useState(location.hash.slice(1) || "studio");
   const [state, setState] = useState<StudioState>({
     ready: false,
@@ -18,6 +22,7 @@ function App() {
   });
   const [guide, setGuide] = useState(!localStorage.getItem("studio-setup-v1"));
   const [step, setStep] = useState("");
+  const [settings, setSettings] = useState(false);
   const [visible, setVisible] = useState(!document.hidden);
   useEffect(() => {
     let next = 0;
@@ -28,10 +33,23 @@ function App() {
         next = now + 100;
       }
     });
-    const onChange = () => setVisible(!document.hidden);
+    let hiddenInTray = false;
+    const onChange = () => setVisible(!hiddenInTray && !document.hidden);
+    const hide = () => {
+      hiddenInTray = true;
+      onChange();
+    };
+    const show = () => {
+      hiddenInTray = false;
+      onChange();
+    };
+    window.addEventListener("studio:hide", hide);
+    window.addEventListener("studio:show", show);
     document.addEventListener("visibilitychange", onChange);
     return () => {
       off();
+      window.removeEventListener("studio:hide", hide);
+      window.removeEventListener("studio:show", show);
       document.removeEventListener("visibilitychange", onChange);
     };
   }, []);
@@ -55,23 +73,34 @@ function App() {
         <small className={state.ready ? "online" : ""}>
           {!state.ready
             ? "Bağlantı bekleniyor"
-            : live.length + " kol · OSC 9000"}
+            : live.length + " kol · OSC " + (state.osc ?? "—")}
         </small>
+        <button onClick={() => setSettings(true)}>Ayarlar</button>
         <button onClick={() => setGuide(true)}>Kol bağla</button>
       </nav>
       {visible &&
         (tab === "paint" ? (
           <Suspense fallback={<p>Tuval açılıyor…</p>}>
-            <AirPaint client={client} />
+            <AirPaint
+              client={client}
+              art={art}
+              available={state.camera?.available !== false}
+            />
           </Suspense>
+        ) : tab === "play" ? (
+          <iframe title="Neon Hat" src="/games/neon-hat/games.html" />
         ) : (
-          <iframe
-            title="Move Studio"
-            src={
-              tab === "play" ? "/games/neon-hat/games.html" : "/ui/index.html"
-            }
-          />
+          <Suspense fallback={<p>Panel açılıyor…</p>}>
+            <Dashboard client={client} />
+          </Suspense>
         ))}
+      {settings && (
+        <Settings
+          state={state}
+          client={client}
+          close={() => setSettings(false)}
+        />
+      )}
       {guide && (
         <div className="shade">
           <section role="dialog" aria-modal="true" className="guide">
@@ -127,6 +156,14 @@ function App() {
                 </div>
               );
             })}
+            <button
+              onClick={() => {
+                setGuide(false);
+                setSettings(true);
+              }}
+            >
+              Eski ayarları aktar
+            </button>
             {state.error && <p>{state.error}</p>}
             <button
               className="primary"

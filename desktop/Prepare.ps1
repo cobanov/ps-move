@@ -28,12 +28,29 @@ Copy-Item -LiteralPath $dll -Destination $dest
 Copy-Item -LiteralPath "$folder\COPYING" -Destination "$dest\PSMoveAPI-LICENSE.txt"
 Copy-Item -LiteralPath "$PSScriptRoot\crates\move-motion\vendor\vqf\LICENSE.txt" -Destination "$dest\VQF-LICENSE.txt"
 Copy-Item -LiteralPath "$root\ui\THREE-LICENSE.txt","$root\website\public\fonts\geist-LICENSE.txt","$root\games\neon-hat\SHADER-LICENSE.txt" -Destination $dest
+$expectedEye = @{
+    'eye_stream.exe' = '974CE0397C12D016B18AE8A0E72A553EDFDB8F96D9A782947B80E126BB7AE275'
+    'libusb-1.0.dll' = '7CBF37E76DAE9C840C7E8DBF7348EE8897DCC86C8BA45E46ADA60B89411569F7'
+}
 foreach ($item in @('eye_stream.exe','libusb-1.0.dll')) {
     $target = Join-Path $dest $item
     if ($WithLocalEye) {
+        if ((Get-FileHash -LiteralPath "$vendor\PS3EYEDriver\$item").Hash -ne $expectedEye[$item]) {
+            throw "Local PS Eye helper changed. Review before packaging."
+        }
         Copy-Item -LiteralPath "$vendor\PS3EYEDriver\$item" -Destination $target
-    } elseif (Test-Path -LiteralPath $target) {
-        Remove-Item -LiteralPath $target
+    } else {
+        # WiX also discovers loose DLLs from earlier builds in target/release.
+        # Only clear known copies in the two generated build locations.
+        $releaseCopy = Join-Path $PSScriptRoot "target/release/$item"
+        foreach ($generated in @($target,$releaseCopy)) {
+            if (Test-Path -LiteralPath $generated -PathType Leaf) {
+                if ((Get-FileHash -LiteralPath $generated).Hash -ne $expectedEye[$item]) {
+                    throw "Unexpected file in build output. Review $generated before retrying."
+                }
+                Remove-Item -LiteralPath $generated
+            }
+        }
     }
 }
 Write-Output "Prepared Move Studio resources. Local PS Eye helper included = $WithLocalEye"

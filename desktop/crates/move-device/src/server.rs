@@ -26,6 +26,21 @@ static UI: Dir<'_> = include_dir!("$CARGO_MANIFEST_DIR/../../../ui");
 static GAME: Dir<'_> = include_dir!("$CARGO_MANIFEST_DIR/../../../games/neon-hat");
 #[cfg(feature = "shell")]
 static FRONT: Dir<'_> = include_dir!("$CARGO_MANIFEST_DIR/../../frontend/dist");
+#[cfg(feature = "shell")]
+pub fn check_package() -> Result<()> {
+    let index = FRONT
+        .get_file("index.html")
+        .and_then(|x| x.contents_utf8())
+        .ok_or_else(|| anyhow::anyhow!("Missing frontend"))?;
+    anyhow::ensure!(index.contains("/assets/"), "Unexpected entry page");
+    for url in index.split('"').filter(|s| s.starts_with("/assets/")) {
+        anyhow::ensure!(FRONT.get_file(&url[1..]).is_some(), "Missing asset {url}");
+    }
+    for name in ["games.js", "games.html", "mirror.js"] {
+        anyhow::ensure!(GAME.get_file(name).is_some(), "Missing game resource");
+    }
+    Ok(())
+}
 const HOST: &str = "127.0.0.1:8765";
 const ORIGIN: &str = "http://127.0.0.1:8765";
 
@@ -34,8 +49,38 @@ pub struct Command {
     pub reply: oneshot::Sender<Result<(), String>>,
 }
 #[derive(Clone, Default)]
-pub struct Stop(Arc<AtomicBool>);
+pub struct Stop(Arc<AtomicBool>, Arc<Mutex<BridgeStatus>>);
+#[derive(Default)]
+struct BridgeStatus {
+    port: u16,
+    updated: Option<std::time::Instant>,
+    // Pairing verifies reports from the exact target without opening a second HID reader.
+    live: [Option<(String, f64)>; 2],
+}
 impl Stop {
+    pub(crate) fn update(&self, port: u16, live: [Option<(String, f64)>; 2]) {
+        *self.1.lock().unwrap() = BridgeStatus {
+            port,
+            live,
+            updated: Some(std::time::Instant::now()),
+        };
+    }
+    pub fn status(&self) -> (u16, usize) {
+        let s = self.1.lock().unwrap();
+        (s.port, s.live.iter().flatten().count())
+    }
+    pub(crate) fn session(&self, keys: &[String]) -> Option<f64> {
+        let status = self.1.lock().unwrap();
+        if status.updated?.elapsed() > Duration::from_millis(250) {
+            return None;
+        }
+        status
+            .live
+            .iter()
+            .flatten()
+            .find(|(key, _)| keys.contains(key))
+            .map(|(_, t)| *t)
+    }
     pub fn stop(&self) {
         self.0.store(true, Ordering::Release)
     }
@@ -61,15 +106,29 @@ async fn guard(req: Request, next: Next) -> Response {
     if !allowed(req.headers(), req.method() != "GET") {
         return StatusCode::FORBIDDEN.into_response();
     }
+    let camera = req.uri().path() == "/eye.jpg";
+    if camera && req.headers().get("x-move-preview").is_none_or(|v| v != "1") {
+        return StatusCode::FORBIDDEN.into_response();
+    }
     let mut r = next.run(req).await;
     let h = r.headers_mut();
     h.insert("cache-control", "no-store".parse().unwrap());
+    h.insert(
+        "cross-origin-resource-policy",
+        "same-origin".parse().unwrap(),
+    );
+    if camera {
+        h.insert("cache-control", "no-store, private".parse().unwrap());
+    }
     h.insert("x-frame-options", "SAMEORIGIN".parse().unwrap());
     h.insert("x-content-type-options", "nosniff".parse().unwrap());
     r
 }
 async fn assets(req: Request) -> Response {
     let path = req.uri().path();
+    if path == "/ui/games.html" {
+        return axum::response::Redirect::temporary("/games/neon-hat/games.html").into_response();
+    }
     let asset = if let Some(p) = path.strip_prefix("/games/neon-hat/") {
         GAME.get_file(p)
     } else if let Some(p) = path.strip_prefix("/ui/") {
@@ -157,21 +216,8 @@ async fn preview(State(s): State<Shared>) -> Response {
     StatusCode::NO_CONTENT.into_response()
 }
 
-#[cfg(all(target_os = "windows", target_arch = "x86_64"))]
-pub fn serve(listener: std::net::TcpListener, stop: Stop) -> Result<()> {
-    let (tx, rx) = mpsc::channel(32);
-    let (publish, state) = watch::channel(
-        json!({"ready":false,"devices":[],"sent":0,"osc":9000,"error":""}).to_string(),
-    );
-    let shared = Shared {
-        tx,
-        stop: stop.clone(),
-        state,
-        preview: Preview::default(),
-    };
-    let img = shared.preview.clone();
-    let worker_stop = stop.clone();
-    let app = Router::new()
+fn router(shared: Shared) -> Router {
+    Router::new()
         .route(
             "/state",
             get(|State(s): State<Shared>| async move {
@@ -198,7 +244,21 @@ pub fn serve(listener: std::net::TcpListener, stop: Stop) -> Result<()> {
         )
         .fallback(get(assets))
         .layer(middleware::from_fn(guard))
-        .with_state(shared);
+        .with_state(shared)
+}
+#[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+pub fn serve(listener: std::net::TcpListener, stop: Stop) -> Result<()> {
+    let (tx, rx) = mpsc::channel(32);
+    let (publish, state) =
+        watch::channel(json!({"ready":false,"devices":[],"sent":0,"error":""}).to_string());
+    let img = Preview::default();
+    let app = router(Shared {
+        tx,
+        stop: stop.clone(),
+        state,
+        preview: img.clone(),
+    });
+    let worker_stop = stop.clone();
     listener.set_nonblocking(true)?;
     let rt = tokio::runtime::Builder::new_multi_thread()
         .worker_threads(2)
@@ -246,5 +306,68 @@ mod tests {
         assert!(allowed(&h, true));
         h.insert("host", "other.test:8765".parse().unwrap());
         assert!(!allowed(&h, false));
+    }
+}
+
+#[cfg(test)]
+mod routes {
+    use super::*;
+    use axum::body::Body;
+    use tower::ServiceExt;
+    async fn fetch(path: &str, preview: bool) -> Response {
+        let (tx, _) = mpsc::channel(1);
+        let (_, state) = watch::channel("{}".into());
+        let service = router(Shared {
+            tx,
+            state,
+            preview: Preview::default(),
+            stop: Stop::default(),
+        });
+        let mut req = Request::builder().uri(path).header("host", HOST);
+        if preview {
+            req = req.header("x-move-preview", "1");
+        }
+        service
+            .oneshot(req.body(Body::empty()).unwrap())
+            .await
+            .unwrap()
+    }
+    #[tokio::test]
+    async fn eye_requires_explicit_preview_and_is_private() {
+        assert_eq!(
+            fetch("/eye.jpg", false).await.status(),
+            StatusCode::FORBIDDEN
+        );
+        let response = fetch("/eye.jpg", true).await;
+        assert_eq!(response.status(), StatusCode::NO_CONTENT);
+        assert_eq!(
+            response.headers()["cross-origin-resource-policy"],
+            "same-origin"
+        );
+        assert!(
+            response.headers()["cache-control"]
+                .to_str()
+                .unwrap()
+                .contains("no-store")
+        );
+    }
+    #[tokio::test]
+    async fn legacy_links_load_and_profile_paths_are_not_assets() {
+        assert_eq!(
+            fetch("/ui/games.html", false).await.headers()["location"],
+            "/games/neon-hat/games.html"
+        );
+        for path in [
+            "/",
+            "/ui/index.html",
+            "/games/neon-hat/games.html",
+            "/state",
+        ] {
+            assert_eq!(fetch(path, false).await.status(), StatusCode::OK, "{path}");
+        }
+        assert_eq!(
+            fetch("/.slots.json", false).await.status(),
+            StatusCode::NOT_FOUND
+        );
     }
 }

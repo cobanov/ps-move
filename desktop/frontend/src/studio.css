@@ -148,3 +148,65 @@ input {
     display: none;
   }
 }
+body {
+  margin: 0;
+  background: #101112;
+}
+.panelHost {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.shade {
+  z-index: 4;
+  position: fixed;
+  overflow: auto;
+  padding: 18px;
+}
+.guide {
+  max-height: calc(100dvh - 36px);
+  overflow: auto;
+}
+.preferences h2 {
+  font-size: 19px;
+}
+.preferences code {
+  font-size: 12px;
+  color: #9ed8ce;
+}
+.preferences input {
+  display: block;
+  background: #0d1014;
+  border: 1px solid #383e48;
+  color: inherit;
+  font: inherit;
+  padding: 8px;
+  border-radius: 5px;
+  margin: 14px 0;
+  max-width: 100%;
+}
+.preferences input[type="file"] {
+  width: 100%;
+}
+.settingsLine {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.settingsLine input {
+  width: 108px;
+  margin: 0;
+}
+.preferences button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.preferences [role="status"] {
+  color: #b4eada;
+}
+nav {
+  flex-wrap: wrap;
+}
+nav b {
+  margin-right: 6px;
+}

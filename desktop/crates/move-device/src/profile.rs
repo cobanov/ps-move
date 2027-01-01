@@ -23,10 +23,12 @@ fn valid(name: &str, value: &Value) -> bool {
         ".slots.json" => value.as_object().is_some_and(|m| {
             let mut ids = m.values().filter_map(Value::as_u64).collect::<Vec<_>>();
             ids.sort_unstable();
-            ids.into_iter().eq(0..m.len() as u64)
+            m.len() <= 2
+                && ids.into_iter().eq(0..m.len() as u64)
                 && m.keys()
                     .all(|k| k.len() == 64 && k.bytes().all(|b| b.is_ascii_hexdigit()))
         }),
+        ".osc.json" => matches!(value.as_u64(), Some(1..=65535)),
         ".idle.json" => matches!(value.as_u64(), Some(0 | 60 | 180 | 300)),
         ".eye.calibration" => {
             value.is_null()
@@ -84,7 +86,64 @@ pub fn import(source: &Path) -> Result<()> {
     }
     Ok(())
 }
+// Only the three user-selected JSON values cross the bridge. Never read a
+// caller-supplied filesystem path. Keep previous settings in a unique backup.
+fn apply_profile(dir: &Path, data: &Value, connected: &[&str]) -> Result<()> {
+    let files = data
+        .as_object()
+        .context("Choose the legacy settings files")?;
+    ensure!(!files.is_empty(), "No settings selected");
+    for (name, value) in files {
+        ensure!(
+            FILES.contains(&name.as_str()) && valid(name, value),
+            "Invalid profile file"
+        );
+        if name == FILES[0] {
+            ensure!(
+                connected.iter().all(|k| value.get(*k).is_some()),
+                "Disconnect controllers missing from the selected slot map first"
+            );
+        }
+        read(dir, name)?;
+    }
+    fs::create_dir_all(dir)?;
+    let backup = tempfile::Builder::new()
+        .prefix("before-import-")
+        .tempdir_in(dir)?;
+    let mut pending = Vec::new();
+    for (name, value) in files {
+        let original = dir.join(name);
+        if original.try_exists()? {
+            fs::copy(&original, backup.path().join(name))?;
+        }
+        let mut file = tempfile::NamedTempFile::new_in(dir)?;
+        serde_json::to_writer(&mut file, value)?;
+        file.as_file().sync_all()?;
+        pending.push((name, file));
+    }
+    let backup = backup.keep();
+    let mut saved = Vec::<&str>::new();
+    for (name, file) in pending {
+        if let Err(e) = file.persist(dir.join(name)) {
+            for n in saved {
+                if backup.join(n).exists() {
+                    fs::copy(backup.join(n), dir.join(n))?;
+                } else {
+                    fs::remove_file(dir.join(n))?;
+                }
+            }
+            return Err(e.into());
+        }
+        saved.push(name);
+    }
+    Ok(())
+}
+pub fn import_selected(data: &Value, connected: &[&str]) -> Result<Settings> {
+    apply_profile(&root()?, data, connected)?;
+    Settings::load()
+}
 pub struct Settings {
+    pub port: u16,
     pub slots: BTreeMap<String, usize>,
     pub delay: u64,
     pub camera: Value,
@@ -99,6 +158,9 @@ impl Settings {
         let delay = read(&dir, FILES[1])?.and_then(|v| v.as_u64()).unwrap_or(60);
         let camera = read(&dir, FILES[2])?.unwrap_or(Value::Null);
         Ok(Self {
+            port: read(&dir, ".osc.json")?
+                .and_then(|v| v.as_u64())
+                .unwrap_or(9000) as u16,
             slots,
             delay,
             camera,
@@ -118,5 +180,55 @@ impl Settings {
         save(FILES[0], &serde_json::to_value(&next)?)?;
         self.slots = next;
         Ok(i)
+    }
+}
+
+#[cfg(test)]
+mod checks {
+    use super::*;
+    use serde_json::json;
+    #[test]
+    fn ports_must_be_udp_ports() {
+        for p in [json!(-1), json!(0), json!(2.8), json!("9000"), json!(65536)] {
+            assert!(!valid(".osc.json", &p));
+        }
+        assert!(valid(".osc.json", &json!(9001)));
+    }
+    #[test]
+    fn reject_invalid_profile_before_writing() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        for data in [
+            json!({".idle.json":60,"../other":true}),
+            json!({".idle.json":60,".slots.json":{"index0":0}}),
+            json!({".idle.json":60,".eye.calibration":{"focal":300}}),
+        ] {
+            assert!(apply_profile(root, &data, &[]).is_err());
+            assert!(!root.join(".idle.json").exists());
+        }
+        fs::write(root.join(".idle.json"), "broken").unwrap();
+        assert!(apply_profile(root, &json!({".idle.json":60}), &[]).is_err());
+        assert_eq!(
+            fs::read_to_string(root.join(".idle.json")).unwrap(),
+            "broken"
+        );
+    }
+    #[test]
+    fn import_keeps_backup_and_checks_current_ids() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        fs::write(root.join(".idle.json"), "180").unwrap();
+        let files = json!({".idle.json":300,".slots.json":{}});
+        assert!(apply_profile(root, &files, &["active"]).is_err());
+        apply_profile(root, &files, &[]).unwrap();
+        assert_eq!(read(root, ".idle.json").unwrap().unwrap(), 300);
+        let backup = root
+            .read_dir()
+            .unwrap()
+            .flatten()
+            .map(|e| e.path())
+            .find(|p| p.is_dir())
+            .unwrap();
+        assert_eq!(read(&backup, ".idle.json").unwrap().unwrap(), 180);
     }
 }

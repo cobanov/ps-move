@@ -47,32 +47,42 @@ struct Api {
     _library: Library,
 }
 
+// Shared by startup and the offline package smoke check. Keep the verified
+// file locked through LoadLibrary, without initializing HID in check mode.
+pub fn verified_sdk() -> Result<(std::path::PathBuf, File)> {
+    let beside = std::env::current_exe()?.with_file_name("psmoveapi.dll");
+    let file = if beside.is_file() {
+        beside
+    } else {
+        ensure!(
+            cfg!(debug_assertions),
+            "psmoveapi.dll missing beside Move Studio"
+        );
+        Path::new(PROJECT)
+            .join("vendor")
+            .join(SDK)
+            .join(SDK)
+            .join("lib/psmoveapi.dll")
+    };
+    // Keep a read handle open without write/delete sharing while checking and loading.
+    use std::os::windows::fs::OpenOptionsExt;
+    let mut input = File::options()
+        .read(true)
+        .share_mode(1)
+        .open(&file)
+        .context("Install the verified 4.0.12 Windows x64 SDK in vendor first")?;
+    let mut bytes = Vec::new();
+    std::io::Read::read_to_end(&mut input, &mut bytes)?;
+    let digest: String = Sha256::digest(&bytes)
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect();
+    ensure!(digest == DLL_SHA256, "DLL digest mismatch");
+    Ok((file, input))
+}
 impl Api {
     fn load() -> Result<Self> {
-        let beside = std::env::current_exe()?.with_file_name("psmoveapi.dll");
-        let file = if beside.is_file() {
-            beside
-        } else {
-            Path::new(PROJECT)
-                .join("vendor")
-                .join(SDK)
-                .join(SDK)
-                .join("lib/psmoveapi.dll")
-        };
-        // Keep a read handle open without write/delete sharing while checking and loading.
-        use std::os::windows::fs::OpenOptionsExt;
-        let mut input = File::options()
-            .read(true)
-            .share_mode(1)
-            .open(&file)
-            .context("Install the verified 4.0.12 Windows x64 SDK in vendor first")?;
-        let mut bytes = Vec::new();
-        std::io::Read::read_to_end(&mut input, &mut bytes)?;
-        let digest: String = Sha256::digest(&bytes)
-            .iter()
-            .map(|b| format!("{b:02x}"))
-            .collect();
-        ensure!(digest == DLL_SHA256, "DLL digest mismatch");
+        let (file, _pin) = verified_sdk()?;
         // SAFETY: pinned x64 image, absolute path, system dependencies only. The library
         // outlives all function pointers and every Wand borrows Api for its entire lifetime.
         unsafe {

@@ -138,20 +138,32 @@ impl<'a> Device<'a> {
             self.color
         }
     }
-    fn output(&mut self, t: f64, eye: bool) {
+    fn output(&mut self, t: f64, eye: bool) -> Result<()> {
+        if self.output == "Write failed" && t < self.next {
+            anyhow::bail!("Controller write failed");
+        }
         let desired = (self.light(eye), t < self.until);
         if self.written != Some(desired) || t >= self.next {
             let code = self.wand.drive(desired.0, desired.1);
-            if code != 2 {
-                self.output = if code == 1 {
-                    "Write OK"
-                } else {
-                    "Write failed"
-                };
+            if code == 2 && self.written == Some(desired) && self.output == "Write OK" {
                 self.next = t + 1.;
-                self.written = Some(desired);
+                return Ok(());
             }
+            if code != 1 {
+                self.output = "Write failed";
+                // Never mark a failed packet as applied. Retry motor shutdown promptly.
+                self.next = t + 0.04;
+                anyhow::bail!(if code == 2 {
+                    "Update deferred by device"
+                } else {
+                    "Controller write failed"
+                });
+            }
+            self.output = "Write OK";
+            self.next = t + 1.;
+            self.written = Some(desired);
         }
+        Ok(())
     }
     fn poll(
         &mut self,
@@ -240,9 +252,21 @@ impl<'a> Device<'a> {
         {
             data["optical"] = Value::Null;
         }
+        let intervals = if live && self.window.len() > 2 {
+            let mut dt = self
+                .window
+                .iter()
+                .zip(self.window.iter().skip(1))
+                .map(|(a, b)| (b - a) * 1000.)
+                .collect::<Vec<_>>();
+            dt.sort_by(f64::total_cmp);
+            json!({"medianMs":dt[dt.len()/2],"p95Ms":dt[(dt.len()-1)*95/100]})
+        } else {
+            Value::Null
+        };
         json!({"id":self.id,"model":"ZCM1","link":if self.bt{"Bluetooth"}else{"USB"},"calibrated":self.wand.calibrated,
  "data":data,"frames":self.wand.stats.reports,"hz":if live{self.hz}else{0.},"color":format!("#{r:02x}{g:02x}{b:02x}"),"output":self.output,"idle":self.power.idle,"pulse":self.until>t,
- "stats":{"sequenceJumps":self.wand.stats.jumps,"repeats":self.wand.stats.repeats}})
+ "stats":{"intervals":intervals,"sequenceJumps":self.wand.stats.jumps,"repeats":self.wand.stats.repeats}})
     }
 }
 type Devices<'a> = BTreeMap<usize, Device<'a>>;
@@ -255,6 +279,7 @@ fn scan<'a>(
 ) -> Result<()> {
     // Preserve healthy handles when another device connects or drops.
     let count = unsafe { (api.count)() };
+    let mut seen_usb = std::collections::BTreeSet::new();
     devices.retain(|&id, d| {
         let keep = if d.bt {
             t - d.opened < 2. || d.live(t)
@@ -281,14 +306,27 @@ fn scan<'a>(
         }
         let Some(key) = wand.key() else { continue };
         let id = settings.slot(key.clone())?;
-        if let Some(d) = devices.get_mut(&id) {
-            if d.key == key && (d.bt || link == 1) {
+        if link == 1 {
+            seen_usb.insert(id);
+        }
+        if let Some(d) = devices.get_mut(&id)
+            && d.key == key
+            && (d.bt || link == 1)
+        {
+            if d.bt == (link == 0) {
                 d.wand.index = index;
-                continue;
             }
+            continue;
         }
         devices.insert(id, Device::new(wand, id, link == 0, key, t));
     }
+    devices.retain(|&id, d| {
+        if d.bt || seen_usb.contains(&id) {
+            return true;
+        }
+        out.status(id, false, false);
+        false
+    });
     Ok(())
 }
 fn command(
@@ -296,10 +334,48 @@ fn command(
     settings: &mut Settings,
     devices: &mut Devices,
     camera: &mut Camera,
+    out: &mut Outlet,
     t: f64,
 ) -> Result<()> {
     let op = v["action"].as_str().unwrap_or("");
     let val = &v["value"];
+    if op == "oscPort" {
+        let port = val
+            .as_u64()
+            .and_then(|p| u16::try_from(p).ok())
+            .filter(|p| *p > 0)
+            .context("Expected a UDP port from 1 to 65535")?;
+        if port != out.port {
+            profile::save(".osc.json", val)?;
+            for &id in devices.keys() {
+                out.status(id, false, false)
+            }
+            settings.port = port;
+            out.port = port;
+        }
+        return Ok(());
+    }
+    if op == "importProfile" {
+        ensure!(
+            !camera.enabled(),
+            "Turn off PS Eye before importing settings"
+        );
+        let keys: Vec<_> = devices.values().map(|d| d.key.as_str()).collect();
+        let imported = profile::import_selected(val, &keys)?;
+        // Reassign on the device thread. Never expose a transient identity to clients.
+        for (old, mut d) in std::mem::take(devices) {
+            out.status(old, false, false);
+            d.id = imported.slots[&d.key];
+            d.power.wake();
+            d.opened = t;
+            d.data = Value::Null;
+            d.window.clear();
+            devices.insert(d.id, d);
+        }
+        camera.restore_scale(&imported.camera);
+        *settings = imported;
+        return Ok(());
+    }
     if op == "idleDelay" {
         let seconds = val.as_u64().context("Expected seconds")?;
         profile::save(".idle.json", val)?;
@@ -314,6 +390,7 @@ fn command(
     }
     let id = v["id"].as_u64().context("Missing slot")? as usize;
     let d = devices.get_mut(&id).context("Controller offline")?;
+    let previous = (d.color, d.until);
     match op {
         "center" => {
             ensure!(d.live(t) && d.wand.calibrated, "No live orientation");
@@ -344,7 +421,12 @@ fn command(
         }
         _ => anyhow::bail!("Unsupported command"),
     }
-    d.output(t, camera.enabled());
+    if op != "center"
+        && let Err(err) = d.output(t, camera.enabled())
+    {
+        (d.color, d.until) = previous;
+        return Err(err);
+    }
     Ok(())
 }
 pub fn run(
@@ -358,7 +440,7 @@ pub fn run(
     let start = Instant::now();
     let mut camera = Camera::new(img, start, settings.camera.clone());
     let mut devices = Devices::new();
-    let mut out = Outlet::new()?;
+    let mut out = Outlet::new(settings.port)?;
     let (mut discover, mut publish, mut heartbeat) = (0., 0., 0.);
     let mut warning = String::new();
     while !stop.stopped() {
@@ -374,16 +456,34 @@ pub fn run(
             let Ok(c) = rx.try_recv() else { break };
             if !c.reply.is_closed() {
                 let _ = c.reply.send(
-                    command(&c.value, &mut settings, &mut devices, &mut camera, t)
-                        .map_err(|e| e.to_string()),
+                    command(
+                        &c.value,
+                        &mut settings,
+                        &mut devices,
+                        &mut camera,
+                        &mut out,
+                        t,
+                    )
+                    .map_err(|e| e.to_string()),
                 );
             }
         }
         let mut active = false;
         for (&id, d) in &mut devices {
             let was_live = d.data.is_object();
-            active |= d.poll(start, settings.delay, &camera, &mut out)?;
-            let live = d.live(t);
+            match d.poll(start, settings.delay, &camera, &mut out) {
+                Ok(more) => active |= more,
+                Err(e) => {
+                    warning = format!("Move 0{}: {e}", id + 1);
+                    d.window.clear();
+                    d.opened = t - 3.;
+                    d.data = Value::Null;
+                    out.status(id, false, false);
+                    discover = t;
+                    continue;
+                }
+            }
+            let live = d.live(start.elapsed().as_secs_f64());
             if was_live && !live {
                 d.data = Value::Null;
                 out.status(id, false, false);
@@ -391,17 +491,29 @@ pub fn run(
             if t >= heartbeat {
                 out.status(id, !d.bt, live)
             }
-            d.output(t, camera.enabled());
+            if d.output != "Write failed" || t >= d.next {
+                let _ = d.output(t, camera.enabled());
+            }
         }
         if t >= heartbeat {
             heartbeat = t + 0.5
         }
+        let t = start.elapsed().as_secs_f64();
         if t >= publish {
             let list = devices
                 .values()
                 .map(|d| d.snapshot(t, camera.enabled()))
                 .collect::<Vec<_>>();
-            state.send_replace(json!({"version":1,"devices":list,"camera":camera.status(t),"ready":true,"idleDelay":settings.delay,"osc":9000,"sent":out.sent,"error":if warning.is_empty(){&out.error}else{&warning}}).to_string());
+            stop.update(
+                out.port,
+                std::array::from_fn(|id| {
+                    devices
+                        .get(&id)
+                        .filter(|d| d.live(t))
+                        .map(|d| (d.key.clone(), d.opened))
+                }),
+            );
+            state.send_replace(json!({"version":1,"devices":list,"camera":camera.status(t),"ready":true,"idleDelay":settings.delay,"osc":out.port,"sent":out.sent,"error":if warning.is_empty(){&out.error}else{&warning}}).to_string());
             publish = t + 0.016;
         }
         if !active {

@@ -27,6 +27,7 @@ impl Runtime {
 fn show(app: &AppHandle) {
     if let Some(win) = app.get_webview_window("main") {
         let _ = win.show();
+        let _ = win.eval("window.dispatchEvent(new Event('studio:show'))");
         let _ = win.unminimize();
         let _ = win.set_focus();
     }
@@ -64,9 +65,9 @@ fn run() -> tauri::Result<()> {
             let quit = MenuItem::with_id(app, "exit", "Çıkış", true, None::<&str>)?;
             let pair = MenuItem::with_id(app, "pair", "USB kolunu eşleştir…", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&open, &pair, &auto, &quit])?;
-            TrayIconBuilder::new()
+            let tray = TrayIconBuilder::new()
                 .icon(app.default_window_icon().unwrap().clone())
-                .tooltip("Move Studio · OSC 9000")
+                .tooltip("Move Studio")
                 .menu(&menu)
                 .on_menu_event(move |app, event| match event.id.as_ref() {
                     "show" => show(app),
@@ -90,6 +91,24 @@ fn run() -> tauri::Result<()> {
                     _ => (),
                 })
                 .build(app)?;
+            let signal = app.state::<Runtime>().stop.clone();
+            std::thread::spawn(move || {
+                let mut shown = None;
+                while !signal.stopped() {
+                    let status = signal.status();
+                    if shown != Some(status) {
+                        let (port, count) = status;
+                        let title = if port == 0 {
+                            "Move Studio".to_owned()
+                        } else {
+                            format!("Move Studio · {count} kol · OSC {port}")
+                        };
+                        let _ = tray.set_tooltip(Some(title));
+                        shown = Some(status);
+                    }
+                    std::thread::sleep(std::time::Duration::from_millis(500));
+                }
+            });
             let win = WebviewWindowBuilder::new(
                 app,
                 "main",
@@ -106,6 +125,7 @@ fn run() -> tauri::Result<()> {
             win.on_window_event(move |event| {
                 if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                     api.prevent_close();
+                    let _ = hide.eval("window.dispatchEvent(new Event('studio:hide'))");
                     let _ = hide.hide();
                 }
             });
@@ -124,6 +144,13 @@ fn run() -> tauri::Result<()> {
 }
 #[cfg(all(target_os = "windows", target_arch = "x86_64"))]
 fn main() {
+    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--check-package")) {
+        // No windows, profile reads, sockets or device enumeration in this mode.
+        if server::check_package().is_err() || move_device::native::verified_sdk().is_err() {
+            std::process::exit(2);
+        }
+        return;
+    }
     if let Err(error) = run() {
         move_device::pair::show_error(&format!("Move Studio: {error}"));
     }

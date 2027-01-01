@@ -1,6 +1,10 @@
 # OSC input
 
-The [0.1.0 Windows preview](validation/windows-native-preview.md) preserves the UDP addresses and adds `version: 1` to the local JSON envelope. Use one UDP receiver per port. The Rust CLI and legacy Studio both reserve port 8765. A jump in the native HID sequence can occur even when the bridge frame counter is continuous.
+The [0.1.1 Windows preview](validation/windows-0.1.1.md) preserves the UDP addresses and adds `version: 1` to the local JSON envelope. Use one UDP receiver per port. The Rust CLI and legacy Studio both reserve port 8765. A jump in the native HID sequence can occur even when the bridge frame counter is continuous.
+
+In the Windows preview, **Ayarlar** changes the UDP port and remembers it across sessions. The destination stays on the same machine. Use the same port in TouchDesigner. Changing it sends a final disconnected status to the old port. The local WebSocket command is `oscPort`, with an integer from 1 through 65535.
+
+Run [touchdesigner.py](../examples/touchdesigner/touchdesigner.py) once in a Text DAT, then run [dual_trigger.py](../examples/touchdesigner/dual_trigger.py) in that same network. View `move_demo`. Move 01 changes the circle radius and Move 02 changes its colour. `MOVE_POSE` exposes `move1_trigger` and `move2_trigger` even without optical tracking. They return to zero on disconnect or after 150 ms with no new frame. Only one OSC receiver is created. Close the standalone OSC Air Paint receiver before opening this network. The integrated Studio canvas uses WebSocket and can stay open.
 
 Start Move Studio and listen on UDP `127.0.0.1:9000`. Read one bundle per reported controller frame. Prefix each path below with `/move/0/` for Move 01 or `/move/1/` for Move 02. For example, `/move/1/trigger` is the second wand's pressure. Dashboard side swapping changes presentation.
 

@@ -12,6 +12,7 @@ html=html.replace(/<link rel="stylesheet".*?<\/head>/,'<link rel="stylesheet" hr
  .replace('href="data:,"','href="/img/mark.svg"')
  .replace('<button id="start"',`<div class="join">
    <button id="connectMove" disabled>Kol bağla</button><button id="releaseMove" hidden>Bağlantıyı kes</button>
+   <div id="moveFeedback" hidden></div>
    <p id="connectionNote" role="status">Bilgisayarla eşleşmiş PS Move’un PS tuşuna bas. USB kablosunu çıkarıp kolu listeden seç.</p>
    <a href="/#setup">İlk eşleşme ve destek ↗</a>
   </div>

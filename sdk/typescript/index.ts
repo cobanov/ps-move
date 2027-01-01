@@ -4,6 +4,8 @@ export type Command =
   | "pulse"
   | "color"
   | "idleDelay"
+  | "oscPort"
+  | "importProfile"
   | "eye"
   | "calibrate"
   | "exposure"
@@ -17,26 +19,81 @@ export interface Sample {
   quat: [number, number, number, number] | null;
   presses?: Record<string, number>;
   buttons: Record<string, number>;
-  optical?: { timestamp: number; position: Vec3; quality: number } | null;
+  accel?: Vec3;
+  gyro?: Vec3;
+  mag?: Vec3;
+  tracking?: {
+    ready: boolean;
+    still: boolean;
+    biasDps: Vec3;
+    centers: number;
+    mode: "pose" | "heading";
+  };
+  optical?: {
+    timestamp: number;
+    position: Vec3;
+    quality: number;
+    uv: [number, number];
+    diameter: number;
+  } | null;
   batteryText?: string;
 }
 export interface Device {
   id: number;
+  source?: Source;
+  connected?: boolean;
+  timestamp?: number | null;
+  orientationValid?: boolean;
+  poseValid?: boolean;
+  capabilities?: {
+    optical: boolean;
+    osc: boolean;
+    output: boolean;
+    battery: boolean;
+  };
   model: string;
   link: "USB" | "Bluetooth" | "HID";
   calibrated: boolean;
   idle: boolean;
   hz: number;
+  color?: string;
+  output?: string;
+  pulse?: boolean;
+  stats?: {
+    sequenceJumps: number;
+    repeats: number;
+    intervals?: { medianMs: number; p95Ms: number } | null;
+  };
   data: Sample | null;
 }
 export interface StudioState {
   devices: Device[];
   error?: string;
   ready: boolean;
-  camera?: { running: boolean; enabled: boolean; error?: string };
+  camera?: {
+    available?: boolean;
+    running: boolean;
+    enabled: boolean;
+    error?: string;
+    hz: number;
+    exposure: number;
+    reference?: number;
+    referenceSlot?: number;
+    calibrated: boolean;
+    focal: number;
+  };
+  idleDelay?: number;
+  osc?: number;
+  sent?: number;
+  version?: number;
 }
-export function normalize(d: Device, source: Source) {
-  const live = d.link !== "USB" && !!d.data;
+export function normalize(
+  d: Device,
+  source: Source,
+  output = source === "bridge",
+) {
+  const live =
+    d.link !== "USB" && !!d.data && Number.isFinite(d.data.timestamp);
   const sample = live ? d.data : null;
   const age = sample?.optical
     ? sample.timestamp - sample.optical.timestamp
@@ -48,11 +105,18 @@ export function normalize(d: Device, source: Source) {
     connected: live,
     timestamp: sample?.timestamp ?? null,
     orientationValid: !!sample?.quat,
-    poseValid: source === "bridge" && !!sample?.quat && age >= 0 && age <= 0.1,
+    poseValid:
+      source === "bridge" &&
+      !d.idle &&
+      !!sample?.quat &&
+      sample?.optical?.position?.length === 3 &&
+      sample.optical.position.every(Number.isFinite) &&
+      age >= 0 &&
+      age <= 0.1,
     capabilities: {
       optical: source === "bridge",
       osc: source === "bridge",
-      output: source === "bridge",
+      output,
       battery: sample?.batteryText !== undefined,
     },
   };
@@ -88,6 +152,10 @@ export class StudioClient {
           ?.finish(state.ok ? undefined : state.error || "Command failed");
         return;
       }
+      if (!Array.isArray(state.devices)) return;
+      state.devices = state.devices.map((device: Device) =>
+        normalize(device, "bridge"),
+      );
       for (const cb of this.handlers) cb(state);
     };
     socket.onclose = () => {

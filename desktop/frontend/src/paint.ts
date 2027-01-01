@@ -39,7 +39,7 @@ export function readPainting(json: string): Hand[] {
       )
         throw Error("Geçersiz çizgi");
     }
-    return { rgb: h.rgb, strokes: h.strokes };
+    return { rgb: h.rgb, strokes: h.strokes.filter((line) => line.length > 0) };
   });
 }
 export class Painting {
@@ -53,7 +53,18 @@ export class Painting {
     active: false,
     blocked: false,
   }));
+  angle = 0;
   orbit = false;
+  // Rendering may be suspended without destroying the drawing. Ignore all events
+  // made on another tab until we have a fresh frame and a released trigger.
+  pause() {
+    this.pens.forEach((p, i) => {
+      this.break(i);
+      p.session = -1;
+      p.blocked = true;
+    });
+    this.save = false;
+  }
   revision = 0;
   save = false;
   break(i: number) {
@@ -104,7 +115,7 @@ export class Painting {
       pen.session = d.session;
       pen.frame = -1;
       pen.held = d.presses ?? d.buttons;
-      pen.blocked = false;
+      pen.blocked = pen.blocked || d.trigger >= 28;
     }
     if (d.frame <= pen.frame) return;
     pen.frame = d.frame;

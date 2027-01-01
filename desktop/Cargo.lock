@@ -2027,6 +2027,7 @@ dependencies = [
  "sha2",
  "tempfile",
  "tokio",
+ "tower",
  "ureq",
  "windows-sys 0.61.2",
 ]
@@ -2040,7 +2041,7 @@ dependencies = [
 
 [[package]]
 name = "move-studio"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "move-device",

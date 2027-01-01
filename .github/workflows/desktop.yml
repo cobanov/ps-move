@@ -21,18 +21,52 @@ jobs:
         run: |
           npm run build --prefix desktop/frontend
           npm run build --prefix website
+          node --test desktop/frontend/test/offline.mjs
+          node tests/test-preview.mjs
+          node tests/games.mjs
+      - name: Check disconnected UI in Edge without device access
+        shell: pwsh
+        run: |
+          python -m venv "$env:RUNNER_TEMP/ui-test"
+          $python = "$env:RUNNER_TEMP/ui-test/Scripts/python.exe"
+          & $python -m pip install playwright==1.66.1
+          if ($LASTEXITCODE) { throw 'Could not prepare the optional UI test environment.' }
+          & $python scripts/validation/offline_dashboard.py
       - name: Rust workspace
         working-directory: desktop
         run: |
           cargo fmt --all --check
-          cargo clippy --workspace --locked --all-targets
+          cargo clippy --workspace --locked --all-targets -- -D warnings
           cargo test --workspace --locked
       - name: Build unsigned camera-free preview
         working-directory: desktop
         shell: pwsh
         run: |
+          ./Package-Windows.ps1
+          $msi = Get-ChildItem ../artifacts/windows-x64/*-standard/*.msi | Select-Object -First 1
+          ../scripts/validation/windows_payload.ps1 -Directory $msi.DirectoryName
+      - name: Check out previous Windows preview
+        uses: actions/checkout@v4
+        with:
+          ref: 69240d20d83fa0deac88c90890de9a2636aee9df
+          path: previous
+          persist-credentials: false
+      - name: Build previous camera-free MSI
+        working-directory: previous/desktop
+        shell: pwsh
+        run: |
+          ./Prepare.ps1
+          npm.cmd ci --prefix frontend
+          if ($LASTEXITCODE) { throw 'Previous frontend installation failed.' }
           ./frontend/node_modules/.bin/tauri.cmd build --bundles msi
-          Get-ChildItem target/release/bundle/msi/*.msi | Get-FileHash
+      - name: Check install, upgrade, rollback and removal without devices
+        shell: pwsh
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: |
+          $msi = Get-ChildItem artifacts/windows-x64/*-standard/*.msi | Select-Object -First 1
+          $old = Get-ChildItem previous/desktop/target/release/bundle/msi/*.msi | Select-Object -First 1
+          ./scripts/validation/windows_installer.ps1 -Installer $msi.FullName -PreviousInstaller $old.FullName
   macos-read-only:
     runs-on: macos-latest
     steps:

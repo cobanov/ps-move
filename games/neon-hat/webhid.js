@@ -1,4 +1,6 @@
 import {MoveInput} from './move-input.js';
+// Website entry bundled by website/arcade.mjs. Local Studio uses its existing bridge.
+import {normalize,outputLength,writeZcm1} from '../../sdk/typescript/index.ts';
 
 const filter={vendorId:0x054c,productId:0x03d5};
 export function connectBrowser(emit){
@@ -7,18 +9,49 @@ export function connectBrowser(emit){
   let next=0,pending=false,generation=0;
   const explain=msg=>{note.textContent=msg};
   const count=()=>slots.filter(Boolean).length;
-  function report(){emit({ready:true,devices:slots.filter(Boolean).map(s=>({id:s.id,data:s.data,hz:s.hz,link:'HID',model:'ZCM1',source:'webhid',calibrated:false,idle:false}))})}
+  function report(){
+    const devices=slots.filter(Boolean).map(s=>normalize({
+      id:s.id,data:s.data,hz:s.hz,link:'HID',model:'ZCM1',calibrated:false,idle:false
+    },'webhid',s.output));
+    emit({ready:true,devices});
+  }
+  function outputTools(){
+    const tools=document.getElementById('moveFeedback');
+    if(!tools)return;
+    tools.replaceChildren();
+    for(const s of slots){
+      if(!s?.output)continue;
+      const label='Move 0'+(s.id+1);
+      const test=document.createElement('button');
+      test.type='button';
+      test.textContent=label+' · Işık ve titreşim';
+      test.onclick=async()=>{
+        if(!s.data||slots[s.id]!==s){explain('Önce kolu uyandır.');return}
+        test.disabled=true;s.pulsing=true;
+        try {
+          await writeZcm1(s.device,s.id?[255,0,123]:[0,255,208],true);
+          if(slots[s.id]===s)explain(label+' için çıkış komutu gönderildi.');
+        }catch{if(slots[s.id]===s)explain(label+' çıkışı kullanılamıyor. Girişler çalışmaya devam edebilir.')}
+        finally{test.disabled=false;s.pulsing=false}
+      };
+      tools.append(test);
+    }
+    tools.hidden=!tools.childElementCount;
+  }
   function sync(){
     const n=count();
     add.disabled=pending||n===2||!navigator.hid;
     add.textContent=n===2?'İki kol bağlı':n?'İkinci kolu bağla':'Kol bağla';
     remove.hidden=!n;
+    outputTools();
     report();
   }
   function release(s){
     if(!s||slots[s.id]!==s)return;
     slots[s.id]=null;s.device.removeEventListener('inputreport',s.listener);
-    s.device.close().catch(()=>{});
+    // Release a pending motor pulse even when the user disconnects during the test.
+    if(s.pulsing)writeZcm1(s.device,[0,0,0]).catch(()=>{}).finally(()=>s.device.close().catch(()=>{}));
+    else s.device.close().catch(()=>{});
     sync();
   }
   async function attach(device,version){
@@ -29,7 +62,7 @@ export function connectBrowser(emit){
     await device.open();
     if(version!==generation){await device.close();return false}
     const input=new MoveInput(++next*100000);
-    const s={id,device,hz:0,data:null,since:performance.now(),frames:0};
+    const s={id,device,output:!!outputLength(device),hz:0,data:null,since:performance.now(),frames:0};
     s.listener=e=>{
       if(slots[id]!==s)return;
       const now=performance.now(),data=input.read(e.reportId,e.data,now);
@@ -57,7 +90,7 @@ export function connectBrowser(emit){
       for(const device of devices)attached=(await attach(device,version))||attached;
       if(!attached)explain(devices.length?'Başka bir ZCM1 oyun kumandası seç.':'Seçim iptal edildi. Eşleşmiş kolun PS tuşuna basıp tekrar dene.');
     }catch(e){
-      explain(e.name==='SecurityError'?'WebHID izni engellendi.':'Kol açılamadı. Kolu kullanan diğer uygulamayı kapatıp tekrar dene.');
+      explain(e.name==='SecurityError'?'WebHID izni engellendi.':'Kol meşgul olabilir. Studio içinden Neon Hat’ı aç veya Studio tepsisinden Çıkış’ı seçip burada tekrar bağlan.');
     }finally{pending=false;sync()}
   };
   function closeAll(){

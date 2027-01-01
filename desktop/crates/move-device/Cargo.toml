@@ -27,5 +27,8 @@ sha2 = "0.11"
 hidapi = {version="2.6", default-features=false, features=["windows-native"]}
 windows-sys = {version="0.61.2",features=["Win32_Foundation","Win32_Devices_Bluetooth","Win32_UI_WindowsAndMessaging"]}
 
+[dev-dependencies]
+tower = {version="0.5",features=["util"]}
+
 [features]
 shell = []

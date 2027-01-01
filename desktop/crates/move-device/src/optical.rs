@@ -118,23 +118,26 @@ fn locate(
     t: f64,
     f: f64,
 ) {
-    for (row, pixels) in bytes.chunks_exact_mut(W * 3).enumerate() {
+    for (row, pixels) in bytes.as_chunks_mut::<{ W * 3 }>().0.iter_mut().enumerate() {
         for x in 0..W / 2 {
             for c in 0..3 {
                 pixels.swap(3 * x + c, 3 * (W - 1 - x) + c)
             }
         }
-        for (x, bgr) in pixels.chunks_exact(3).enumerate() {
+        for (x, bgr) in pixels.as_chunks::<3>().0.iter().enumerate() {
             mask[row * W + x] = label([bgr[0], bgr[1], bgr[2]]);
         }
     }
-    let mut best: [Option<(f64, [f64; 3])>; 2] = [None, None];
+    let mut best = [None, None];
+    let mut ranks = [f64::NEG_INFINITY; 2];
     for i in 0..mask.len() {
         let id = mask[i];
-        if id == 0 {
+        if id == 0 || id > 2 {
             continue;
         }
-        mask[i] = 0;
+        let seen = id + 2;
+        mask[i] = seen;
+        let (mut edges, mut brightness, mut saturation) = (0usize, 0usize, 0usize);
         stack.push(i);
         let (mut left, mut top, mut right, mut bottom, mut area) = (W, H, 0, 0, 0);
         while let Some(p) = stack.pop() {
@@ -144,10 +147,23 @@ fn locate(
             right = right.max(x);
             bottom = bottom.max(y);
             area += 1;
-            for n in [p.wrapping_sub(W), p + W, p.wrapping_sub(1), p + 1] {
-                if n < mask.len() && mask[n] == id {
-                    mask[n] = 0;
-                    stack.push(n)
+            let bgr = &bytes[3 * p..3 * p + 3];
+            let hi = *bgr.iter().max().unwrap() as usize;
+            let lo = *bgr.iter().min().unwrap() as usize;
+            brightness += hi;
+            saturation += 255 * (hi - lo) / hi;
+            // Do not join the end of one scanline to the start of the next.
+            for n in [
+                p.wrapping_sub(W),
+                p + W,
+                if x > 0 { p - 1 } else { mask.len() },
+                if x + 1 < W { p + 1 } else { mask.len() },
+            ] {
+                if n >= mask.len() || (mask[n] != id && mask[n] != seen) {
+                    edges += 1;
+                } else if mask[n] == id {
+                    mask[n] = seen;
+                    stack.push(n);
                 }
             }
         }
@@ -169,12 +185,30 @@ fn locate(
         let y = (top + bottom) as f64 * 0.5;
         let d = 2. * (area as f64 / std::f64::consts::PI).sqrt();
         let k = id as usize - 1;
-        let prior = balls[k]
-            .prev
-            .filter(|a| t - a[0] < 0.15)
-            .map_or(0., |a| (-((x - a[1]).hypot(y - a[2])) / 50.).exp());
-        let quality = ratio * (1. - (fill - 0.785).abs()) * (d / 18.).min(1.) + 0.5 * prior;
-        if best[k].is_none_or(|(q, _)| quality > q) {
+        let jump = if let Some([s, u, v, diam]) = balls[k].prev.filter(|a| t - a[0] < 0.15) {
+            let distance = (u - x).hypot(v - y);
+            if t - s < 0.06 && distance > (3. * diam).max(95.) {
+                continue;
+            }
+            distance
+        } else {
+            0.
+        };
+        // Pixel-edge perimeter on a square grid overestimates a circle by 4/pi.
+        let perimeter = edges as f64 * std::f64::consts::FRAC_PI_4;
+        let circularity = (4. * std::f64::consts::PI * area as f64 / perimeter.powi(2)).min(1.);
+        let light = brightness as f64 / area as f64;
+        let sat = saturation as f64 / area as f64;
+        if circularity < 0.52 || light < 85. {
+            continue;
+        }
+        let quality = 0.31 * (fill / 0.84).min(1.)
+            + 0.24 * (circularity / 0.84).min(1.)
+            + 0.27 * (light / 200.).min(1.)
+            + 0.18 * (sat / 200.).min(1.);
+        let rank = quality + 0.09 * (area as f64 / 180.).min(1.) - 0.24 * (jump / 65.).min(1.);
+        if quality >= 0.66 && rank > ranks[k] {
+            ranks[k] = rank;
             best[k] = Some((quality, [x, y, d]));
         }
     }
@@ -204,6 +238,8 @@ impl Drop for Worker {
     }
 }
 pub struct Camera {
+    helper: Option<std::path::PathBuf>,
+    opened: f64,
     worker: Option<Worker>,
     state: Arc<Mutex<State>>,
     img: Preview,
@@ -216,7 +252,20 @@ impl Camera {
     pub fn new(img: Preview, start: Instant, config: Value) -> Self {
         let exposure = config["exposure"].as_u64().unwrap_or(28);
         let focal = config["focal"].as_f64().unwrap_or(DEFAULT);
+        let mut helper = std::env::current_exe()
+            .ok()
+            .map(|p| p.with_file_name("eye_stream.exe"))
+            .filter(|p| p.is_file());
+        if cfg!(debug_assertions) && helper.is_none() {
+            let local = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../../../vendor/PS3EYEDriver/eye_stream.exe");
+            if local.is_file() {
+                helper = Some(local);
+            }
+        }
         Self {
+            helper,
+            opened: 0.,
             worker: None,
             state: Arc::new(Mutex::new(State {
                 focal,
@@ -229,6 +278,11 @@ impl Camera {
             error: String::new(),
         }
     }
+    pub fn restore_scale(&mut self, config: &Value) {
+        self.exposure = config["exposure"].as_u64().unwrap_or(28);
+        self.state.lock().unwrap().focal = config["focal"].as_f64().unwrap_or(DEFAULT);
+        self.config = config.clone();
+    }
     pub fn enabled(&self) -> bool {
         self.worker.is_some()
     }
@@ -236,13 +290,10 @@ impl Camera {
         if self.enabled() {
             return Ok(());
         }
-        let bin = std::env::current_exe()?.with_file_name("eye_stream.exe");
-        let path = if bin.is_file() {
-            bin
-        } else {
-            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-                .join("../../../vendor/PS3EYEDriver/eye_stream.exe")
-        };
+        let path = self
+            .helper
+            .as_ref()
+            .context("PS Eye helper not included in this package")?;
         let mut cmd = Command::new(path);
         #[cfg(windows)]
         {
@@ -282,6 +333,10 @@ impl Camera {
                 }
                 {
                     let mut s = shared.lock().unwrap();
+                    if s.focal != f {
+                        local = Default::default();
+                        continue;
+                    }
                     s.balls.clone_from(&local);
                     s.frames += 1;
                     s.last = t;
@@ -299,6 +354,7 @@ impl Camera {
                 }
             }
         }));
+        self.opened = self.start.elapsed().as_secs_f64();
         self.worker = Some(w);
         self.error.clear();
         Ok(())
@@ -344,7 +400,9 @@ impl Camera {
             Some("resetScale") => {
                 profile::save(".eye.calibration", &Value::Null)?;
                 self.config = Value::Null;
-                self.state.lock().unwrap().focal = DEFAULT;
+                let mut s = self.state.lock().unwrap();
+                s.focal = DEFAULT;
+                s.balls = Default::default();
             }
             Some("calibrate") => {
                 let id = v["id"]
@@ -359,13 +417,26 @@ impl Camera {
                 let cfg = json!({"exposure":self.exposure,"slot":id,"metres":m,"focal":f});
                 profile::save(".eye.calibration", &cfg)?;
                 self.config = cfg;
-                self.state.lock().unwrap().focal = f;
+                let mut s = self.state.lock().unwrap();
+                s.focal = f;
+                s.balls = Default::default();
             }
             _ => anyhow::bail!("Unsupported camera command"),
         }
         Ok(())
     }
     pub fn status(&mut self, t: f64) -> Value {
+        let last = self.state.lock().unwrap().last;
+        if self.enabled()
+            && if last == 0. {
+                t - self.opened > 5.0
+            } else {
+                t - last > 2.0
+            }
+        {
+            self.stop();
+            self.error = "No camera frames. Check PS Eye and reopen it.".into();
+        }
         if self
             .worker
             .as_ref()
@@ -376,6 +447,6 @@ impl Camera {
         }
         let s = self.state.lock().unwrap();
         let running = self.enabled() && s.last > 0. && t - s.last < 0.4;
-        json!({"enabled":self.enabled(),"running":running,"hz":if running{s.hz}else{0.},"frames":s.frames,"focal":s.focal,"reference":self.config["metres"],"referenceSlot":self.config["slot"],"exposure":self.exposure,"calibrated":!self.config.is_null(),"error":self.error,"notice":""})
+        json!({"available":self.helper.is_some(),"enabled":self.enabled(),"running":running,"hz":if running{s.hz}else{0.},"frames":s.frames,"focal":s.focal,"reference":self.config["metres"],"referenceSlot":self.config["slot"],"exposure":self.exposure,"calibrated":!self.config.is_null(),"error":self.error,"notice":""})
     }
 }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import * as T from "three";
-import { Painting, type Point } from "./paint";
+import type { Painting, Point } from "./paint";
 import type { StudioClient } from "../../../sdk/typescript/index.ts";
 
 function download(blob: Blob, name: string) {
@@ -35,9 +35,16 @@ function ribbon(line: Point[]) {
   mesh.computeBoundingSphere();
   return mesh;
 }
-export function AirPaint({ client }: { client: StudioClient }) {
+export function AirPaint({
+  client,
+  art,
+  available,
+}: {
+  client: StudioClient;
+  available: boolean;
+  art: Painting;
+}) {
   const canvas = useRef<HTMLCanvasElement>(null),
-    painting = useRef(new Painting()),
     exportBoth = useRef(() => {});
   const [note, setNote] = useState(
     "İki küreyi kameraya göster. Çizmek için tetikleri sık.",
@@ -61,7 +68,6 @@ export function AirPaint({ client }: { client: StudioClient }) {
     const key = new T.DirectionalLight(0xffffff, 2.1);
     key.position.set(2, 3, 2);
     scene.add(key);
-    const art = painting.current;
     const pens = art.hands.map((h) => {
       const m = new T.Mesh(
         new T.SphereGeometry(0.018, 16, 16),
@@ -84,7 +90,7 @@ export function AirPaint({ client }: { client: StudioClient }) {
     });
     resize.observe(canvas.current!);
     let revision = -1,
-      angle = 0,
+      angle = art.angle,
       last = performance.now();
     const unsub = client.subscribe((s) => art.receive(s, performance.now()));
     exportBoth.current = () => {
@@ -101,11 +107,22 @@ export function AirPaint({ client }: { client: StudioClient }) {
     renderer.setAnimationLoop((now) => {
       art.expire(now);
       if (art.orbit) angle += Math.min(now - last, 100) * 0.00035;
+      art.angle = angle;
       last = now;
       view.position.set(Math.sin(angle) * 2.2, 0.12, Math.cos(angle) * 2.2);
       view.lookAt(0, 0, 0);
       if (art.revision !== revision) {
         revision = art.revision;
+        pens.forEach((pen, i) =>
+          pen.material.color.setRGB(
+            ...(art.hands[i].rgb.map((c) => c / 255) as [
+              number,
+              number,
+              number,
+            ]),
+            T.SRGBColorSpace,
+          ),
+        );
         const keep = new Set<Point[]>();
         for (const hand of art.hands)
           for (const stroke of hand.strokes) {
@@ -151,6 +168,7 @@ export function AirPaint({ client }: { client: StudioClient }) {
     });
     return () => {
       unsub();
+      art.pause();
       resize.disconnect();
       renderer.setAnimationLoop(null);
       scene.traverse((o) => {
@@ -162,14 +180,20 @@ export function AirPaint({ client }: { client: StudioClient }) {
       });
       renderer.dispose();
     };
-  }, [client]);
+  }, [client, art]);
   return (
     <section className="art">
       <canvas ref={canvas} />
       <aside>
         <h2>Air Paint</h2>
         <p>{note}</p>
+        {!available && (
+          <p>
+            Bu paket kamerayı desteklemiyor. Kayıtlı bir çizimi açabilirsin.
+          </p>
+        )}
         <button
+          disabled={!available}
           onClick={() =>
             client.command(0, "eye", true).catch((e) => setNote(e.message))
           }
@@ -178,7 +202,7 @@ export function AirPaint({ client }: { client: StudioClient }) {
         </button>
         <button
           onClick={() => {
-            const a = painting.current;
+            const a = art;
             a.orbit = !a.orbit;
           }}
         >
@@ -194,7 +218,8 @@ export function AirPaint({ client }: { client: StudioClient }) {
               const f = e.target.files?.[0];
               if (f)
                 try {
-                  painting.current.load(await f.text());
+                  if (f.size > 16_000_000) throw Error("Dosya çok büyük");
+                  art.load(await f.text());
                   setNote("Çizim açıldı");
                 } catch {
                   setNote("Bu çizim okunamadı.");

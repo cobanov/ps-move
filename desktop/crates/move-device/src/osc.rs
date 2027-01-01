@@ -82,15 +82,17 @@ pub fn frame(data: &Value, calibrated: bool, hz: f64) -> Value {
 }
 pub struct Outlet {
     socket: UdpSocket,
+    pub port: u16,
     pub sent: u64,
     pub error: String,
 }
 impl Outlet {
-    pub fn new() -> std::io::Result<Self> {
+    pub fn new(port: u16) -> std::io::Result<Self> {
         let socket = UdpSocket::bind("127.0.0.1:0")?;
         socket.set_nonblocking(true)?;
         Ok(Self {
             socket,
+            port,
             sent: 0,
             error: String::new(),
         })
@@ -98,7 +100,7 @@ impl Outlet {
     pub fn send(&mut self, id: usize, v: &Value) {
         match self.socket.send_to(
             &bundle(id, v),
-            std::net::SocketAddr::from(([127, 0, 0, 1], 9000)),
+            std::net::SocketAddr::from(([127, 0, 0, 1], self.port)),
         ) {
             Ok(_) => {
                 self.sent += 1;
@@ -115,5 +117,24 @@ impl Outlet {
             }
         }
         self.send(id, &v)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn disconnect_bundle_arrives_only_at_selected_port() {
+        let listener = UdpSocket::bind("127.0.0.1:0").unwrap();
+        listener
+            .set_read_timeout(Some(std::time::Duration::from_secs(1)))
+            .unwrap();
+        let mut output = Outlet::new(listener.local_addr().unwrap().port()).unwrap();
+        output.status(1, false, false);
+        let mut bytes = [0; 512];
+        let n = listener.recv(&mut bytes).unwrap();
+        let fields = json!({"usb":0,"connected":0,"idle":0,"tracked":0,"pose_valid":0});
+        assert_eq!(&bytes[..n], bundle(1, &fields));
+        assert_eq!(output.sent, 1);
     }
 }
